@@ -1,0 +1,125 @@
+/// <reference types="node" />
+/**
+ * Unit tests for the matching engine. Run with: npm test
+ * These run in plain Node (no phone needed): the engine has no UI code.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { SAMPLE_CREATORS } from '../data/sample-creators';
+import type { Creator, Seeker } from '../domain/types';
+import { complementStrength, suggestPartnerRoles } from './complements';
+import { distanceBand, distanceKm } from './geo';
+import { NEWCOMER_FLOOR, rankCandidates, scoreCandidate } from './score';
+
+const host: Seeker = {
+  name: 'Test Host',
+  roles: ['host'],
+  lookingFor: ['videographer'],
+  townId: 'indore',
+  radiusKm: 50,
+  languages: ['hi'],
+  terms: ['barter'],
+  openToOnline: false,
+};
+
+function creator(overrides: Partial<Creator>): Creator {
+  return {
+    id: 'x',
+    name: 'X',
+    roles: ['videographer'],
+    lookingFor: [],
+    townId: 'indore',
+    languages: ['hi'],
+    terms: ['barter'],
+    openToOnline: false,
+    intention: 'oneOff',
+    availability: [],
+    bio: '',
+    prompts: [],
+    skills: [],
+    credits: [],
+    platforms: [],
+    completedCollabs: 5,
+    responseRate: 0.8,
+    verificationTier: 2,
+    ...overrides,
+  };
+}
+
+describe('roles', () => {
+  it('a wanted role beats a complementary role, which beats the same role', () => {
+    const opts = { includeRemote: false };
+    const wanted = scoreCandidate(host, creator({ id: 'a', roles: ['videographer'] }), opts)!;
+    const complement = scoreCandidate(host, creator({ id: 'b', roles: ['editor'] }), opts)!;
+    const same = scoreCandidate(host, creator({ id: 'c', roles: ['host'] }), opts)!;
+    assert.ok(wanted.score > complement.score);
+    assert.ok(complement.score > same.score);
+  });
+
+  it('suggests partner roles from the matrix', () => {
+    assert.deepEqual(suggestPartnerRoles(['musician']).slice(0, 2), ['dancer', 'videographer']);
+    assert.ok(complementStrength('fashion', 'photographer') > complementStrength('fashion', 'educator'));
+  });
+});
+
+describe('distance and privacy', () => {
+  it('computes real distances between towns', () => {
+    const km = distanceKm('indore', 'dewas');
+    assert.ok(km > 30 && km < 40, `Indore-Dewas was ${km}`);
+  });
+
+  it('never shows an exact kilometre figure', () => {
+    // Different real distances must collapse into the same coarse label.
+    assert.equal(distanceBand(3.2).label, distanceBand(17.9).label);
+    assert.equal(distanceBand(33.4).label, distanceBand(27.1).label);
+    assert.equal(distanceBand(160).label, distanceBand(189.6).label);
+    for (const km of [26, 33.4, 47.1, 58.8, 63, 189.6]) {
+      const n = Number(distanceBand(km).label.match(/\d+/)![0]);
+      assert.equal(n % 10, 0, `${km} km was shown as ${n}`);
+    }
+  });
+
+  it('excludes people outside the radius', () => {
+    const far = creator({ townId: 'bhopal' });
+    assert.equal(scoreCandidate(host, far, { includeRemote: true }), null);
+  });
+
+  it('includes far people only when both sides are open to online work', () => {
+    const me = { ...host, openToOnline: true };
+    const far = creator({ townId: 'bhopal', openToOnline: true });
+    const match = scoreCandidate(me, far, { includeRemote: true });
+    assert.ok(match && match.remote);
+    assert.equal(scoreCandidate(me, far, { includeRemote: false }), null);
+    assert.equal(scoreCandidate(me, { ...far, openToOnline: false }, { includeRemote: true }), null);
+  });
+
+  it('ranks nearer people higher, all else equal', () => {
+    const opts = { includeRemote: false };
+    const sameTown = scoreCandidate(host, creator({ id: 'a', townId: 'indore' }), opts)!;
+    const nextTown = scoreCandidate(host, creator({ id: 'b', townId: 'dewas' }), opts)!;
+    assert.ok(sameTown.score > nextTown.score);
+  });
+});
+
+describe('fairness and explanations', () => {
+  it('gives newcomers a reliability floor so they are not buried', () => {
+    const fresh = scoreCandidate(host, creator({ completedCollabs: 0, responseRate: 0, verificationTier: 1 }), {
+      includeRemote: false,
+    })!;
+    assert.ok(fresh.breakdown.reliability >= NEWCOMER_FLOOR);
+  });
+
+  it('explains every match with at least two reasons, strongest first', () => {
+    const ranked = rankCandidates(host, SAMPLE_CREATORS, { includeRemote: false });
+    assert.ok(ranked.length > 0);
+    for (const m of ranked) assert.ok(m.reasons.length >= 2, m.creator.name);
+    assert.match(ranked[0].reasons[0], /Videographer/);
+  });
+
+  it('is deterministic', () => {
+    const a = rankCandidates(host, SAMPLE_CREATORS, { includeRemote: true }).map((m) => m.creator.id);
+    const b = rankCandidates(host, [...SAMPLE_CREATORS].reverse(), { includeRemote: true }).map((m) => m.creator.id);
+    assert.deepEqual(a, b);
+  });
+});
