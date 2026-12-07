@@ -1,24 +1,29 @@
 /**
  * Root layout: the outermost "frame" of the app.
  *
- * Expo Router turns files in src/app into screens. This file decides the
- * navigation structure: a Stack (screens slide over each other) holding
- * the tab bar and the creator detail screen, guarded so that anyone
- * without a profile is sent to onboarding first.
+ * Expo Router turns files in src/app into screens. Route files stay thin:
+ * they only import a screen from src/features. This file sets up the app
+ * state (profile, activity), gestures, and the navigation structure: a
+ * Stack holding the tabs, profiles and chats, guarded so anyone without a
+ * profile goes to onboarding first.
  */
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ActivityProvider, useActivity } from '@/state/activity';
 import { ProfileProvider, useProfile } from '@/state/profile';
-import { colors } from '@/theme/tokens';
+import { colors } from '@/ui';
 
-// Keep the splash screen up until we've loaded the saved profile.
+// Keep the splash screen up until saved data has loaded.
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
-  const { ready, me } = useProfile();
+  const profile = useProfile();
+  const activity = useActivity();
+  const ready = profile.ready && activity.ready;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -28,11 +33,12 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-      <Stack.Protected guard={me !== null}>
+      <Stack.Protected guard={profile.me !== null}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="creator/[id]" />
+        <Stack.Screen name="chat/[id]" />
       </Stack.Protected>
-      <Stack.Protected guard={me === null}>
+      <Stack.Protected guard={profile.me === null}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
     </Stack>
@@ -41,9 +47,13 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <ProfileProvider>
-      <StatusBar style="dark" />
-      <RootNavigator />
-    </ProfileProvider>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ProfileProvider>
+        <ActivityProvider>
+          <StatusBar style="light" />
+          <RootNavigator />
+        </ActivityProvider>
+      </ProfileProvider>
+    </GestureHandlerRootView>
   );
 }

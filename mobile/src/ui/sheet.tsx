@@ -1,0 +1,55 @@
+/**
+ * Bottom sheet: slides up over the current screen for quick choices
+ * (pick a town, add a note to a like). Built on React Native's Modal so it
+ * works in Expo Go, on iOS, Android and web.
+ */
+import type { ReactNode } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Text } from './primitives';
+import { colors, radius, space } from './theme';
+
+export function Sheet({
+  visible,
+  onClose,
+  title,
+  children,
+  footer,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: colors.scrim }} />
+        <View
+          style={{
+            backgroundColor: colors.surface,
+            borderTopLeftRadius: radius.xl,
+            borderTopRightRadius: radius.xl,
+            borderWidth: 1,
+            borderColor: colors.line,
+            maxHeight: '85%',
+            paddingBottom: Math.max(insets.bottom, space.lg),
+          }}>
+          <View style={{ alignItems: 'center', paddingTop: space.sm }}>
+            <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line }} />
+          </View>
+          <Text variant="title" style={{ paddingHorizontal: space.xl, paddingTop: space.md }}>
+            {title}
+          </Text>
+          <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.lg }} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+          {footer && <View style={{ paddingHorizontal: space.xl }}>{footer}</View>}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}

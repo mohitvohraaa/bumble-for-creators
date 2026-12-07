@@ -45,3 +45,66 @@ export type TermId = keyof typeof TERMS;
 export const TERM_IDS = Object.keys(TERMS) as TermId[];
 
 export const RADIUS_OPTIONS_KM = [10, 25, 50, 100] as const;
+
+/** What someone is here for (Hinge-style "intentions"). */
+export const INTENTIONS = {
+  oneOff: { label: 'One-off collab' },
+  series: { label: 'Regular content partner' },
+  learn: { label: 'Learn and skill swap' },
+  gigs: { label: 'Paid gigs' },
+} as const;
+
+export type IntentionId = keyof typeof INTENTIONS;
+export const INTENTION_IDS = Object.keys(INTENTIONS) as IntentionId[];
+
+export const AVAILABILITY = {
+  weekdays: { label: 'Weekdays' },
+  weekends: { label: 'Weekends' },
+  mornings: { label: 'Mornings' },
+  evenings: { label: 'Evenings' },
+} as const;
+
+export type AvailabilityId = keyof typeof AVAILABILITY;
+export const AVAILABILITY_IDS = Object.keys(AVAILABILITY) as AvailabilityId[];
+
+/** Concrete skills and tools (Vampr-style "skills"). */
+export const SKILLS = {
+  capcut: { label: 'CapCut' },
+  premiere: { label: 'Premiere Pro' },
+  resolve: { label: 'DaVinci Resolve' },
+  lightroom: { label: 'Lightroom' },
+  dslr: { label: 'DSLR / mirrorless' },
+  phoneFilm: { label: 'Phone filmmaking' },
+  drone: { label: 'Drone' },
+  gimbal: { label: 'Gimbal' },
+  lighting: { label: 'Lighting' },
+  sound: { label: 'Sound recording' },
+  script: { label: 'Scriptwriting' },
+  anchoring: { label: 'Anchoring' },
+  choreo: { label: 'Choreography' },
+  singing: { label: 'Singing' },
+  guitar: { label: 'Guitar' },
+  production: { label: 'Music production' },
+  styling: { label: 'Styling' },
+  makeup: { label: 'Makeup' },
+  cooking: { label: 'Cooking on camera' },
+  thumbnails: { label: 'Thumbnail design' },
+} as const;
+
+export type SkillId = keyof typeof SKILLS;
+export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
+
+/** Profile prompts (Hinge / Bumble style). Users answer two of these. */
+export const PROMPTS = {
+  dreamCollab: { label: 'My dream collab is…' },
+  proudest: { label: "The piece I'm proudest of…" },
+  lookingFor: { label: "I'm looking for someone who…" },
+  shootDay: { label: 'My ideal shoot day…' },
+  gear: { label: 'My go-to gear is…' },
+  localSpot: { label: 'Best spot in town to shoot…' },
+  swap: { label: "Teach me ___ and I'll teach you ___" },
+  pitch: { label: 'Pitch me an idea that…' },
+} as const;
+
+export type PromptId = keyof typeof PROMPTS;
+export const PROMPT_IDS = Object.keys(PROMPTS) as PromptId[];
