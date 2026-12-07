@@ -4,7 +4,7 @@
 
 Provisional brand names: **Velora**, **Coterie**, **Avela**.
 
-> Status: **pre-build, architecture phase.** This README records the product direction and the architecture decisions made so far, and the ones still open.
+> Status: **foundation built.** The app skeleton (onboarding, a Discover feed ranked by matching v0, creator profiles) runs on sample data. See [`mobile/`](mobile/README.md) for how to run it on your phone. This README records the product direction and the architecture decisions made so far, and the ones still open.
 
 ---
 
