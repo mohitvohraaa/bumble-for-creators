@@ -11,7 +11,7 @@ import { View } from 'react-native';
 import { PROMPTS, SKILLS } from '@/domain/taxonomy';
 import type { Creator, PromptAnswer } from '@/domain/types';
 import type { Match } from '@/matching/score';
-import { Chip, colors, Divider, Icon, IconButton, ListRow, radius, SectionLabel, space, Text, type IconName } from '@/ui';
+import { Chip, colors, Divider, Glass, Icon, IconButton, ListRow, radius, SectionLabel, space, Text, type IconName } from '@/ui';
 
 import { compactCount, describe, VERIFICATION_LABELS } from './format';
 import { VoicePlayer } from './media';
@@ -20,19 +20,19 @@ export type OnLike = (section: string) => void;
 
 /** Small round heart used on any likeable section. */
 export function LikeButton({ onPress, label }: { onPress: () => void; label: string }) {
-  return <IconButton icon="heart" label={`Like ${label}`} size={40} color={colors.accent} background={colors.surfaceRaised} border={colors.line} onPress={onPress} />;
+  return <IconButton icon="heart" label={`Like ${label}`} size={40} color={colors.accent} background="rgba(8,9,11,0.55)" border={colors.line} onPress={onPress} />;
 }
 
 function Block({ children, onLike, likeLabel }: { children: React.ReactNode; onLike?: OnLike; likeLabel?: string }) {
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg, gap: space.md }}>
+    <Glass style={{ padding: space.lg + 2, gap: space.md }}>
       {children}
       {onLike && likeLabel && (
         <View style={{ position: 'absolute', right: space.md, bottom: space.md }}>
           <LikeButton label={likeLabel} onPress={() => onLike(likeLabel)} />
         </View>
       )}
-    </View>
+    </Glass>
   );
 }
 

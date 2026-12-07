@@ -7,7 +7,8 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from './primitives';
+import { Sheen } from './surfaces';
+import { Text } from './text';
 import { colors, radius, space } from './theme';
 
 export function Sheet({
@@ -35,13 +36,16 @@ export function Sheet({
             borderTopRightRadius: radius.xl,
             borderWidth: 1,
             borderColor: colors.line,
+            borderTopColor: colors.edgeLight,
             maxHeight: '85%',
+            overflow: 'hidden',
             paddingBottom: Math.max(insets.bottom, space.lg),
           }}>
-          <View style={{ alignItems: 'center', paddingTop: space.sm }}>
-            <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line }} />
+          <Sheen strength={0.07} />
+          <View style={{ alignItems: 'center', paddingTop: space.sm + 2 }}>
+            <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.surfaceRaised }} />
           </View>
-          <Text variant="title" style={{ paddingHorizontal: space.xl, paddingTop: space.md }}>
+          <Text variant="title" style={{ paddingHorizontal: space.xl, paddingTop: space.lg }}>
             {title}
           </Text>
           <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.lg }} keyboardShouldPersistTaps="handled">

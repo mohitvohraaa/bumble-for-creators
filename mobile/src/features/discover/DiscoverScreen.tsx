@@ -17,7 +17,7 @@ import type { Match } from '@/matching/score';
 import { useActivity } from '@/state/activity';
 import { pendingRequests } from '@/state/activity-logic';
 import { useMe, useProfile } from '@/state/profile';
-import { Button, Chip, ChipGroup, colors, EmptyState, IconButton, radius, Screen, Sheet, space, TabHeader, Text, ToggleRow } from '@/ui';
+import { Button, Chip, ChipGroup, colors, EmptyState, IconButton, radius, Screen, Sheet, space, TAB_BAR_CLEARANCE, TabHeader, Text, ToggleRow } from '@/ui';
 
 import { CreatorSwipeCard } from './CreatorSwipeCard';
 import { LikeSheet } from './LikeSheet';
@@ -79,7 +79,7 @@ export function DiscoverScreen() {
         }
       />
 
-      <View style={{ flex: 1, paddingHorizontal: space.md, paddingBottom: space.md }}>
+      <View style={{ flex: 1, paddingHorizontal: space.md, paddingTop: 38, paddingBottom: TAB_BAR_CLEARANCE }}>
         <SwipeDeck
           items={deck}
           keyOf={(m) => m.creator.id}

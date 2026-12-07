@@ -9,12 +9,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { ROLES } from '@/domain/taxonomy';
 import type { Creator } from '@/domain/types';
-import { colors, Icon, IconButton, radius, space, Text } from '@/ui';
+import { Brackets, colors, fonts, Icon, IconButton, space, Text } from '@/ui';
 
-/** Role-coloured poster with big initials, used when there's no video. */
+/**
+ * Poster for profiles without a reel: the role's colour as a lit field,
+ * with oversized initials cropped off the bottom-right edge.
+ */
 function Poster({ creator }: { creator: Creator }) {
   const color = ROLES[creator.roles[0]].color;
   const initials = creator.name
@@ -23,11 +27,18 @@ function Poster({ creator }: { creator: Creator }) {
     .slice(0, 2)
     .join('');
   return (
-    <LinearGradient colors={[color, '#1A1622', colors.bg]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill}>
-      <Text style={{ position: 'absolute', top: '18%', alignSelf: 'center', fontSize: 120, lineHeight: 130, fontWeight: '900', opacity: 0.22 }} color={colors.ink}>
+    <View style={StyleSheet.absoluteFill}>
+      <LinearGradient colors={[color, '#14131A', colors.bg]} locations={[0, 0.62, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
+      {/* Fine horizontal scanlines: a monitor, not a flat fill. */}
+      <View style={[StyleSheet.absoluteFill, { opacity: 0.08 }]}>
+        {Array.from({ length: 60 }, (_, i) => (
+          <View key={i} style={{ height: 1, marginBottom: 5, backgroundColor: '#000' }} />
+        ))}
+      </View>
+      <Text style={{ position: 'absolute', right: -18, top: '8%', fontFamily: fonts.display, fontSize: 210, lineHeight: 220, opacity: 0.16, letterSpacing: -8 }} color={colors.ink}>
         {initials}
       </Text>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -39,8 +50,7 @@ function setPlayerMuted(player: VideoPlayer, muted: boolean) {
   player.muted = muted;
 }
 
-function Reel({ url, active }: { url: string; active: boolean }) {
-  const [muted, setMuted] = useState(true);
+function Reel({ url, active, muted }: { url: string; active: boolean; muted: boolean }) {
   const player = useVideoPlayer(url, (p) => {
     p.loop = true;
     p.muted = true;
@@ -51,49 +61,64 @@ function Reel({ url, active }: { url: string; active: boolean }) {
     else player.pause();
   }, [active, player]);
 
-  return (
-    <>
-      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
-      <View style={{ position: 'absolute', top: space.lg, right: space.lg }}>
-        <IconButton
-          icon={muted ? 'volumeOff' : 'volumeOn'}
-          label={muted ? 'Unmute' : 'Mute'}
-          size={36}
-          background="rgba(0,0,0,0.45)"
-          border="transparent"
-          onPress={() => {
-            setPlayerMuted(player, !muted);
-            setMuted(!muted);
-          }}
-        />
-      </View>
-    </>
-  );
+  useEffect(() => {
+    setPlayerMuted(player, muted);
+  }, [muted, player]);
+
+  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />;
 }
 
-/** Full-bleed top of a profile: reel or poster, with a bottom fade for text. */
+/** Blinking record light, like a camera that's rolling. */
+function RecLight() {
+  const on = useSharedValue(1);
+  useEffect(() => {
+    on.set(withRepeat(withTiming(0.25, { duration: 700 }), -1, true));
+  }, [on]);
+  const style = useAnimatedStyle(() => ({ opacity: on.value }));
+  return <Animated.View style={[{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.pass }, style]} />;
+}
+
+/**
+ * Full-bleed top of a profile, framed like a viewfinder: corner brackets,
+ * a record light when the reel plays, and a fade into the card for text.
+ * `actions` sit top-right (mute, like).
+ */
 export function Hero({
   creator,
   height,
   active,
+  actions,
   children,
 }: {
   creator: Creator;
   height: number;
   active: boolean;
+  actions?: React.ReactNode;
   children?: React.ReactNode;
 }) {
+  const [muted, setMuted] = useState(true);
+  const playing = Boolean(creator.reel && active);
   return (
     <View style={{ height, backgroundColor: colors.surface, overflow: 'hidden' }}>
-      {creator.reel && active ? <Reel url={creator.reel.url} active={active} /> : <Poster creator={creator} />}
-      {creator.reel && (
-        <View style={{ position: 'absolute', top: space.lg, left: space.lg, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.pill }}>
-          <Icon name="play" size={12} color={colors.ink} />
-          <Text variant="micro">{creator.reel.title}</Text>
-        </View>
-      )}
-      <LinearGradient colors={['transparent', 'rgba(11,10,15,0.65)', colors.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: height * 0.55 }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg }}>{children}</View>
+      {playing && creator.reel ? <Reel url={creator.reel.url} active={active} muted={muted} /> : <Poster creator={creator} />}
+      {/* Frame the subject (upper part of the shot), clear of the name below. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: height * 0.52 }}>
+        <Brackets inset={16} size={20} color="rgba(255,255,255,0.55)" />
+      </View>
+      <View style={{ position: 'absolute', top: 26, left: 28, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {playing ? <RecLight /> : <View style={{ width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: colors.inkMuted }} />}
+        <Text variant="micro" color={colors.ink} style={{ letterSpacing: 0.4 }}>
+          {creator.reel ? (playing ? 'REEL' : 'REEL · paused') : 'NO REEL YET'}
+        </Text>
+      </View>
+      <View style={{ position: 'absolute', top: 18, right: 24, gap: space.sm }}>
+        {playing && (
+          <IconButton icon={muted ? 'volumeOff' : 'volumeOn'} label={muted ? 'Unmute' : 'Mute'} size={38} background="rgba(8,9,11,0.5)" border="transparent" onPress={() => setMuted(!muted)} />
+        )}
+        {actions}
+      </View>
+      <LinearGradient colors={['rgba(8,9,11,0)', 'rgba(17,18,23,0.7)', colors.surface]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: height * 0.6 }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.xl, paddingBottom: space.xl }}>{children}</View>
     </View>
   );
 }

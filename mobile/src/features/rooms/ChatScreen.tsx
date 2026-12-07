@@ -3,9 +3,11 @@
  * system notes, liked-section cards, text, and meetup proposals that are
  * always at a public hub (ADR-005).
  */
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { getCreator } from '@/data/sample-creators';
 import { getHub, HUBS } from '@/domain/hubs';
@@ -14,7 +16,7 @@ import { firstName, roleColor, roleLine, townName } from '@/features/creator/for
 import { useActivity } from '@/state/activity';
 import { containsHiddenWord, type Message } from '@/state/activity-logic';
 import { useMe } from '@/state/profile';
-import { Avatar, Button, colors, EmptyState, Icon, IconButton, Pill, radius, Screen, Sheet, space, Text, type } from '@/ui';
+import { Avatar, Brackets, Button, colors, EmptyState, Glass, Icon, IconButton, Pill, radius, Screen, Sheet, space, Text, type } from '@/ui';
 
 export function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -53,7 +55,7 @@ function Chat({ creator, messages }: { creator: Creator; messages: Message[] }) 
     <Screen edges={['top', 'bottom']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         {/* Header */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.edgeDark }}>
           <IconButton icon="back" label="Back" size={40} onPress={() => router.back()} />
           <Pressable accessibilityRole="button" onPress={() => router.push(`/creator/${creator.id}`)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <Avatar name={creator.name} color={roleColor(creator)} size={40} />
@@ -71,12 +73,14 @@ function Chat({ creator, messages }: { creator: Creator; messages: Message[] }) 
         {/* Messages */}
         <ScrollView ref={scroll} contentContainerStyle={{ padding: space.lg, gap: space.md }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
           {messages.map((m) => (
-            <Bubble key={m.id} message={m} creator={creator} hiddenWords={me.hiddenWords} />
+            <Animated.View key={m.id} entering={FadeInUp.springify().damping(20)}>
+              <Bubble message={m} creator={creator} hiddenWords={me.hiddenWords} />
+            </Animated.View>
           ))}
         </ScrollView>
 
         {/* Composer */}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: space.md, borderTopWidth: 1, borderTopColor: colors.line }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: space.md, borderTopWidth: 1, borderTopColor: colors.edgeLight, backgroundColor: colors.surface }}>
           <IconButton icon="location" label="Propose a meetup" size={44} onPress={() => setHubsOpen(true)} />
           <TextInput
             value={text}
@@ -85,7 +89,7 @@ function Chat({ creator, messages }: { creator: Creator; messages: Message[] }) 
             placeholderTextColor={colors.inkSubtle}
             selectionColor={colors.accent}
             multiline
-            style={[type.body, { flex: 1, color: colors.ink, backgroundColor: colors.surfaceAlt, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingTop: 12, paddingBottom: 12, maxHeight: 120 }]}
+            style={[type.body, { flex: 1, color: colors.ink, backgroundColor: colors.bg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, borderTopColor: colors.edgeDark, paddingHorizontal: space.lg, paddingTop: 12, paddingBottom: 12, maxHeight: 120 }]}
           />
           <IconButton icon="send" label="Send" size={44} color={colors.onAccent} background={text.trim() ? colors.accent : colors.surfaceRaised} border="transparent" onPress={send} />
         </View>
@@ -147,51 +151,58 @@ function Bubble({ message: m, creator, hiddenWords }: { message: Message; creato
 
   if (m.kind === 'like') {
     return (
-      <View style={{ alignSelf: align, maxWidth: '85%', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.accent, padding: space.md, gap: space.xs }}>
+      <Glass style={{ alignSelf: align, maxWidth: '85%', padding: space.md, gap: space.xs, borderLeftWidth: 2, borderLeftColor: colors.accent }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
           <Icon name="heart" size={14} color={colors.accent} />
-          <Text variant="micro" color={colors.accent}>
-            {mine ? `YOU LIKED ${firstName(creator.name).toUpperCase()}’S ${m.section?.toUpperCase()}` : `LIKED YOUR ${m.section?.toUpperCase()}`}
+          <Text variant="caption" color={colors.accent} style={{ fontWeight: '600' }}>
+            {mine ? `You liked ${firstName(creator.name)}’s ${m.section}` : `Liked your ${m.section}`}
           </Text>
         </View>
-        {m.text ? <Text>“{m.text}”</Text> : null}
-      </View>
+        {m.text ? <Text variant="quote">“{m.text}”</Text> : null}
+      </Glass>
     );
   }
 
   if (m.kind === 'meetup' && m.hubId) {
     const hub = getHub(m.hubId);
     return (
-      <View style={{ alignSelf: align, width: '80%', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' }}>
-        <View style={{ height: 72, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
+      <Glass style={{ alignSelf: align, width: '80%', padding: 0 }}>
+        {/* The place, framed in the viewfinder. */}
+        <View style={{ height: 88, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <LinearGradient colors={[colors.accentSoft, 'rgba(125,137,255,0.12)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <Brackets size={14} inset={10} color="rgba(255,255,255,0.5)" />
           <Icon name="location" size={28} color={colors.accent} />
         </View>
-        <View style={{ padding: space.md, gap: space.xs }}>
-          <Text variant="micro" color={colors.inkMuted}>
-            {mine ? 'YOU PROPOSED A MEETUP' : 'MEETUP PROPOSED'}
+        <View style={{ padding: space.md, gap: 2 }}>
+          <Text variant="caption" color={colors.inkMuted}>
+            {mine ? 'You proposed a meetup' : 'Meetup proposed'}
           </Text>
-          <Text variant="heading">{hub.name}</Text>
+          <Text variant="title">{hub.name}</Text>
           <Text variant="caption" color={colors.inkMuted}>
             {townName(hub.townId)} · public place
           </Text>
         </View>
-      </View>
+      </Glass>
     );
   }
 
+  const corners = {
+    borderRadius: radius.lg,
+    borderBottomRightRadius: mine ? 6 : radius.lg,
+    borderBottomLeftRadius: mine ? radius.lg : 6,
+  };
+  if (!mine) {
+    return (
+      <Glass style={[corners, { alignSelf: align, maxWidth: '80%', paddingHorizontal: space.md, paddingVertical: space.sm + 2 }]}>
+        <Text>{m.text}</Text>
+      </Glass>
+    );
+  }
+  // Your messages are lit keys: the same vermilion as the primary button.
   return (
-    <View
-      style={{
-        alignSelf: align,
-        maxWidth: '80%',
-        backgroundColor: mine ? colors.accent : colors.surfaceAlt,
-        borderRadius: radius.lg,
-        borderBottomRightRadius: mine ? 4 : radius.lg,
-        borderBottomLeftRadius: mine ? radius.lg : 4,
-        paddingHorizontal: space.md,
-        paddingVertical: space.sm + 2,
-      }}>
-      <Text color={mine ? colors.onAccent : colors.ink}>{m.text}</Text>
+    <View style={[corners, { alignSelf: align, maxWidth: '80%', overflow: 'hidden', backgroundColor: colors.accent, borderWidth: 1, borderColor: colors.accentPressed, borderTopColor: 'rgba(255,255,255,0.3)', paddingHorizontal: space.md, paddingVertical: space.sm + 2 }]}>
+      <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.18)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.12)']} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+      <Text color={colors.onAccent}>{m.text}</Text>
     </View>
   );
 }

@@ -8,6 +8,7 @@ import { router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useState } from 'react';
 import { FlatList, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { getCreator } from '@/data/sample-creators';
 import { BOARD_POSTS, EVENTS, FEED_POSTS, type BoardPost, type CommunityEvent, type FeedPost } from '@/data/sample-community';
@@ -15,7 +16,7 @@ import { getHub } from '@/domain/hubs';
 import { ROLES, TERMS } from '@/domain/taxonomy';
 import { compactCount, firstName, roleColor, roleLine } from '@/features/creator/format';
 import { useActivity } from '@/state/activity';
-import { Avatar, Button, Card, Chip, colors, Icon, IconButton, Pill, Screen, Segmented, space, TabHeader, Text } from '@/ui';
+import { Avatar, Button, Card, Chip, colors, Icon, IconButton, Pill, Screen, Segmented, space, TAB_BAR_CLEARANCE, TabHeader, Text } from '@/ui';
 
 type PostsView = 'board' | 'feed' | 'events';
 
@@ -47,8 +48,8 @@ function List<T extends { id: string }>({ data, render }: { data: T[]; render: (
     <FlatList
       data={data}
       keyExtractor={(i) => i.id}
-      renderItem={({ item }) => render(item)}
-      contentContainerStyle={{ padding: space.lg, paddingTop: 0, gap: space.md }}
+      renderItem={({ item, index }) => <Animated.View entering={FadeInDown.delay(index * 70).springify().damping(18)}>{render(item)}</Animated.View>}
+      contentContainerStyle={{ padding: space.lg, paddingTop: 0, paddingBottom: TAB_BAR_CLEARANCE, gap: space.md }}
     />
   );
 }

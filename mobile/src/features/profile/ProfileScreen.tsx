@@ -11,13 +11,13 @@ import { BasicsEditor } from '@/features/onboarding/BasicsEditor';
 import { SelfieCapture } from '@/features/onboarding/SelfieCapture';
 import { useActivity } from '@/state/activity';
 import { useMe, useProfile } from '@/state/profile';
-import { Avatar, Button, Chip, colors, Divider, Icon, Pill, radius, Screen, SectionLabel, Sheet, space, TabHeader, Text, TextField, ToggleRow, type IconName } from '@/ui';
+import { Avatar, Button, Chip, colors, Divider, Glass, Icon, Pill, Screen, SectionLabel, Sheet, space, TAB_BAR_CLEARANCE, TabHeader, Text, TextField, ToggleRow, type IconName } from '@/ui';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={{ gap: space.sm }}>
       <SectionLabel style={{ paddingHorizontal: space.xs }}>{title}</SectionLabel>
-      <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, paddingHorizontal: space.lg, paddingVertical: space.xs }}>{children}</View>
+      <Glass style={{ paddingHorizontal: space.lg, paddingVertical: space.xs }}>{children}</Glass>
     </View>
   );
 }
@@ -56,7 +56,7 @@ export function ProfileScreen() {
   return (
     <Screen>
       <TabHeader title="Profile" />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: 0, gap: space.xl }}>
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: 0, paddingBottom: TAB_BAR_CLEARANCE + space.lg, gap: space.xl }}>
         {/* Your card */}
         <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.md }}>
           <Avatar name={me.name} color={roleColor(me)} size={88} />
