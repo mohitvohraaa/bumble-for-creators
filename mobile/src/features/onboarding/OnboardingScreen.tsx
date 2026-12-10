@@ -102,7 +102,7 @@ function NameAndRoles({ draft, set }: StepProps) {
       <TextField label="Your name" placeholder="As creators know you" value={draft.name} onChangeText={(name) => set({ name })} autoCapitalize="words" maxLength={40} />
       <ChipGroup label="What do you do? (up to 3)">
         {ROLE_IDS.map((id) => (
-          <Chip key={id} label={ROLES[id].label} tint={ROLES[id].color} selected={draft.roles.includes(id)} onPress={() => set({ roles: toggle(draft.roles, id, 3) })} />
+          <Chip key={id} label={ROLES[id].label} selected={draft.roles.includes(id)} onPress={() => set({ roles: toggle(draft.roles, id, 3) })} />
         ))}
       </ChipGroup>
     </>
@@ -121,7 +121,7 @@ function LookingFor({ draft, set }: StepProps) {
   const suggested = suggestPartnerRoles(draft.roles);
   const others = ROLE_IDS.filter((r) => !suggested.includes(r));
   const chip = (id: (typeof ROLE_IDS)[number]) => (
-    <Chip key={id} label={ROLES[id].label} tint={ROLES[id].color} selected={draft.lookingFor.includes(id)} onPress={() => set({ lookingFor: toggle(draft.lookingFor, id) })} />
+    <Chip key={id} label={ROLES[id].label} selected={draft.lookingFor.includes(id)} onPress={() => set({ lookingFor: toggle(draft.lookingFor, id) })} />
   );
   return (
     <>
@@ -165,7 +165,7 @@ function SkillsAndCredits({ draft, set }: StepProps) {
         {draft.credits.length < 3 && (
           <>
             <TextField placeholder="Title, e.g. “Sarafa food walk series”" value={title} onChangeText={setTitle} maxLength={60} />
-            <TextField placeholder="Your part, e.g. “Editor · 12 reels”" value={detail} onChangeText={setDetail} maxLength={60} />
+            <TextField placeholder="Your part, e.g. “Editor, 12 reels”" value={detail} onChangeText={setDetail} maxLength={60} />
             <Button label="Add credit" variant="secondary" icon="plus" disabled={!title.trim()} onPress={add} />
           </>
         )}

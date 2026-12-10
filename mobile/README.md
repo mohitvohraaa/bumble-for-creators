@@ -9,16 +9,16 @@ The Android + iOS app, built with **Expo (SDK 58) + React Native + TypeScript**.
 | Area | What you can do | Pattern borrowed from |
 |---|---|---|
 | **Onboarding** | 7 steps: name and roles, basics as a list, who you want to work with, skills and credits, two prompts, a voice prompt, a selfie | Hinge, Bumble, Vampr |
-| **Discover** | Swipe right to collab, left to pass, with stamps. Cards are ordered by the matching engine and show the match %. Scroll inside a card; heart any section and add a note. A reel plays on the top card | Tinder, Bumble, Hinge, Reels, Inthecircle |
-| **Matches** | If they already liked you, you go straight to the chat. The bell shows people who want to work with you | Bumble, Inthecircle |
-| **Rooms** | Matches list with "Your turn"; requests inbox; chat with like cards and meetup proposals at public hubs | Hinge, Bumble |
-| **Posts** | Board of project asks, feed of finished collabs, events at public hubs | Inthecircle, Instagram |
-| **Profile** | Verification badges, basics, Discover filters, hidden words, preview your own card | Bumble, Hinge |
+| **Discover** | Photo-first cards with a headline ribbon, ordered by the matching engine. Swipe or tap Connect / Skip (with Connect and Skip stamps), Undo the last skip. Scroll inside a card; heart any photo or prompt and add a note. Filter chips: all, nearby, or a role you want | Inthecircle, Vampr, Tinder, Bumble, Hinge |
+| **Matches** | If they already liked you, a match screen opens the collab space. The bell shows people who want to work with you | Bumble, Vampr, Inthecircle |
+| **Rooms** | Matches list with "Your turn"; requests inbox; each chat is a collab space with a 3-step plan (say hi, agree on the idea, pick a public place) above like cards and meetup proposals | Inthecircle, Vampr, Hinge, Bumble |
+| **Board** | Suggested creators, then project asks, finished collabs and events at public hubs | Inthecircle, Instagram |
+| **Profile** | Your photo and stats, verification badges, basics, Discover filters, hidden words, preview your own card | Inthecircle, Bumble, Hinge |
 
-Look: dark and premium (Inthecircle), one saffron accent.
+Look: copied from the real app screenshots you picked, mostly Inthecircle: black background, full photos with a dark fade, a purple accent for your actions and green for matches, heavy system type, a floating tab bar.
 
 ### Not real yet
-- **Sample data.** 20 fictional creators, posts and events. Reels are small public test clips, not anyone's work.
+- **Sample data.** 20 fictional creators, posts and events. Photos are free Unsplash pictures (unsplash.com/license) standing in for uploads; the people in them are not these creators. Reels are small public test clips, not anyone's work.
 - **Selfie.** The photo is stored on the phone and marked "pending". There is no liveness or face check yet; that needs the backend and a vendor.
 - **Voice prompt.** Recorded and stored on the phone only.
 - **Likes you send** only become a match with sample creators who already "liked you". Nobody replies to chats.
@@ -56,7 +56,7 @@ src/
 ├── app/                    routes only (Expo Router). Each file is one line that
 │   │                       re-exports a screen from src/features.
 │   ├── _layout.tsx         providers, gestures, onboarding guard
-│   ├── (tabs)/             Discover, Posts, Rooms, Profile
+│   ├── (tabs)/             Discover, Board, Rooms, Profile
 │   ├── creator/[id].tsx    full profile (/creator/me previews yours)
 │   ├── chat/[id].tsx       a chat
 │   └── onboarding.tsx
@@ -65,7 +65,7 @@ src/
 │   ├── creator/            profile sections, media (reel, voice), detail screen, format helpers
 │   ├── onboarding/         steps, BasicsEditor, VoiceRecorder, SelfieCapture
 │   ├── rooms/              matches, requests, chat
-│   ├── posts/              board, feed, events
+│   ├── posts/              Board tab: projects, collabs, events
 │   └── profile/
 ├── ui/                     design system: theme tokens, Text, Button, Chip, Sheet, Icon…
 ├── state/                  app state

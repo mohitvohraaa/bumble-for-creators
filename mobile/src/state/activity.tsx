@@ -16,6 +16,7 @@ const STORAGE_KEY = 'velora.activity.v1';
 
 type Actions = {
   pass: (creatorId: string) => void;
+  undoPass: (creatorId: string) => void;
   /** Returns true when it's a match. */
   like: (creator: Creator, input?: logic.LikeInput) => boolean;
   acceptRequest: (creator: Creator) => void;
@@ -63,6 +64,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
       ready,
       state,
       pass: (id) => apply((s) => logic.pass(s, id)),
+      undoPass: (id) => apply((s) => logic.undoPass(s, id)),
       like: (creator, input = {}) => {
         // Decide synchronously so the caller can navigate straight to the chat.
         const result = logic.like(stateRef.current, creator, input, Date.now());

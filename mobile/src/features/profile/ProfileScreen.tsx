@@ -6,18 +6,30 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { roleColor, roleLine, townName } from '@/features/creator/format';
+import { roleLine, townName } from '@/features/creator/format';
+import { matchRows } from '@/state/activity-logic';
 import { BasicsEditor } from '@/features/onboarding/BasicsEditor';
 import { SelfieCapture } from '@/features/onboarding/SelfieCapture';
 import { useActivity } from '@/state/activity';
 import { useMe, useProfile } from '@/state/profile';
-import { Avatar, Button, Chip, colors, Divider, Glass, Icon, Pill, Screen, SectionLabel, Sheet, space, TAB_BAR_CLEARANCE, TabHeader, Text, TextField, ToggleRow, type IconName } from '@/ui';
+import { Avatar, Button, Card, Chip, colors, Divider, Icon, Pill, Screen, SectionLabel, Sheet, space, TAB_BAR_CLEARANCE, TabHeader, Text, TextField, ToggleRow, type IconName } from '@/ui';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={{ gap: space.sm }}>
       <SectionLabel style={{ paddingHorizontal: space.xs }}>{title}</SectionLabel>
-      <Glass style={{ paddingHorizontal: space.lg, paddingVertical: space.xs }}>{children}</Glass>
+      <Card style={{ paddingVertical: space.xs }}>{children}</Card>
+    </View>
+  );
+}
+
+function Stat({ value, label }: { value: number; label: string }) {
+  return (
+    <View style={{ alignItems: 'center', gap: 2 }}>
+      <Text variant="title">{value}</Text>
+      <Text variant="caption" color={colors.inkMuted}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -44,6 +56,9 @@ export function ProfileScreen() {
   const { update, reset } = useProfile();
   const activity = useActivity();
   const [selfieOpen, setSelfieOpen] = useState(false);
+  const [basicsOpen, setBasicsOpen] = useState(false);
+  const matches = matchRows(activity.state).length;
+  const requests = Object.keys(activity.state.decisions).filter((id) => activity.state.decisions[id] === 'like' && !activity.state.matches[id]).length;
   const [word, setWord] = useState('');
   const prefs = me.preferences;
 
@@ -59,12 +74,26 @@ export function ProfileScreen() {
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: 0, paddingBottom: TAB_BAR_CLEARANCE + space.lg, gap: space.xl }}>
         {/* Your card */}
         <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.md }}>
-          <Avatar name={me.name} color={roleColor(me)} size={88} />
-          <Text variant="display">{me.name}</Text>
-          <Text color={colors.inkMuted}>
-            {roleLine(me)} · {townName(me.townId)}
+          <Avatar name={me.name} photo={me.selfie?.uri} size={104} ring={colors.accent} />
+          <Text variant="display" style={{ marginTop: space.sm }}>
+            {me.name}
           </Text>
-          <Button label="Preview your card" variant="secondary" icon="discover" onPress={() => router.push('/creator/me')} style={{ marginTop: space.sm }} />
+          <Text color={colors.inkMuted}>
+            {roleLine(me)} in {townName(me.townId)}
+          </Text>
+          <View style={{ flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'space-around', paddingVertical: space.md }}>
+            <Stat value={matches} label="Collab spaces" />
+            <Stat value={requests} label="Sent" />
+            <Stat value={activity.state.applied.length} label="Projects" />
+          </View>
+          <View style={{ flexDirection: 'row', gap: space.sm, alignSelf: 'stretch' }}>
+            <View style={{ flex: 1 }}>
+              <Button label="Preview card" icon="discover" onPress={() => router.push('/creator/me')} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label="Edit basics" variant="secondary" icon="profile" onPress={() => setBasicsOpen(true)} />
+            </View>
+          </View>
         </View>
 
         <Section title="Verification">
@@ -75,14 +104,10 @@ export function ProfileScreen() {
           <Badge
             icon="camera"
             label="Selfie check"
-            status={me.selfie ? 'Taken · waiting for review' : 'Not done yet'}
+            status={me.selfie ? 'Taken, waiting for review' : 'Not done yet'}
             done={false}
             action={me.selfie ? <Pill label="Pending" icon="clock" /> : <Button label="Start" variant="secondary" onPress={() => setSelfieOpen(true)} style={{ minHeight: 36, paddingHorizontal: space.lg }} />}
           />
-        </Section>
-
-        <Section title="Basics">
-          <BasicsEditor value={me} onChange={update} />
         </Section>
 
         <Section title="Discover preferences">
@@ -129,6 +154,9 @@ export function ProfileScreen() {
         />
       </ScrollView>
 
+      <Sheet visible={basicsOpen} onClose={() => setBasicsOpen(false)} title="Basics" footer={<Button label="Done" onPress={() => setBasicsOpen(false)} />}>
+        <BasicsEditor value={me} onChange={update} />
+      </Sheet>
       <Sheet visible={selfieOpen} onClose={() => setSelfieOpen(false)} title="Selfie check" footer={<Button label="Done" onPress={() => setSelfieOpen(false)} />}>
         <SelfieCapture value={me.selfie} onChange={(s) => update({ selfie: s ? { uri: s.uri, status: 'pending' } : undefined })} />
       </Sheet>

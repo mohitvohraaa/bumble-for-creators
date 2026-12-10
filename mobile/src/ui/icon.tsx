@@ -46,6 +46,14 @@ const ICONS = {
   quote: { ios: 'quote.opening', android: 'format_quote', web: 'format_quote' },
   trash: { ios: 'trash', android: 'delete', web: 'delete' },
   info: { ios: 'info.circle', android: 'info', web: 'info' },
+  grid: { ios: 'square.grid.2x2', android: 'grid_view', web: 'grid_view' },
+  near: { ios: 'location.fill', android: 'near_me', web: 'near_me' },
+  connect: { ios: 'person.badge.plus', android: 'person_add', web: 'person_add' },
+  undo: { ios: 'arrow.uturn.backward', android: 'undo', web: 'undo' },
+  briefcase: { ios: 'briefcase', android: 'work', web: 'work' },
+  checklist: { ios: 'checklist', android: 'checklist', web: 'checklist' },
+  circle: { ios: 'circle', android: 'radio_button_unchecked', web: 'radio_button_unchecked' },
+  checkCircle: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' },
 } as const satisfies Record<string, Extract<SymbolViewProps['name'], object>>;
 
 export type IconName = keyof typeof ICONS;

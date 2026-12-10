@@ -4,35 +4,39 @@
  * everywhere.
  *
  * Sections that can be liked (Hinge-style) take an optional `onLike`.
- * The label passed to it is what appears in the chat: "Liked your prompt".
+ * The label passed to it is what appears in the chat: "Liked your photo".
  */
 import { View } from 'react-native';
 
 import { PROMPTS, SKILLS } from '@/domain/taxonomy';
 import type { Creator, PromptAnswer } from '@/domain/types';
 import type { Match } from '@/matching/score';
-import { Chip, colors, Divider, Glass, Icon, IconButton, ListRow, radius, SectionLabel, space, Text, type IconName } from '@/ui';
+import { Card, Chip, colors, Divider, Icon, ListRow, PressableScale, radius, space, Text, type IconName } from '@/ui';
 
 import { compactCount, describe, VERIFICATION_LABELS } from './format';
-import { VoicePlayer } from './media';
+import { PhotoBlock, ReelTile, VoicePlayer } from './media';
 
 export type OnLike = (section: string) => void;
 
-/** Small round heart used on any likeable section. */
+/** Hinge's heart: a white disc you tap to like this one thing. */
 export function LikeButton({ onPress, label }: { onPress: () => void; label: string }) {
-  return <IconButton icon="heart" label={`Like ${label}`} size={40} color={colors.accent} background="rgba(8,9,11,0.55)" border={colors.line} onPress={onPress} />;
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={`Like ${label}`} onPress={onPress} hitSlop={8} scaleTo={0.88} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="heart" size={20} color={colors.accent} />
+    </PressableScale>
+  );
 }
 
 function Block({ children, onLike, likeLabel }: { children: React.ReactNode; onLike?: OnLike; likeLabel?: string }) {
   return (
-    <Glass style={{ padding: space.lg + 2, gap: space.md }}>
+    <Card style={{ padding: space.lg + 2, gap: space.md }}>
       {children}
       {onLike && likeLabel && (
         <View style={{ position: 'absolute', right: space.md, bottom: space.md }}>
           <LikeButton label={likeLabel} onPress={() => onLike(likeLabel)} />
         </View>
       )}
-    </Glass>
+    </Card>
   );
 }
 
@@ -41,29 +45,32 @@ export function MatchReasons({ match }: { match: Match }) {
   return (
     <Block>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <SectionLabel>Why you match</SectionLabel>
-        <Text variant="caption" color={colors.accent} style={{ fontWeight: '700' }}>
-          {match.score}% match
+        <Text variant="heading">Why you match</Text>
+        <Text variant="bodyStrong" color={colors.like}>
+          {match.score}%
         </Text>
       </View>
       {match.reasons.slice(0, 4).map((r) => (
         <View key={r} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
-          <Icon name="check" size={16} color={colors.like} />
-          <Text style={{ flex: 1 }}>{r}</Text>
+          <Icon name="checkCircle" size={16} color={colors.like} />
+          <Text style={{ flex: 1 }} color={colors.inkMuted}>
+            {r}
+          </Text>
         </View>
       ))}
     </Block>
   );
 }
 
+/** Hinge prompt: the question small, the answer big. */
 export function PromptCard({ prompt, onLike }: { prompt: PromptAnswer; onLike?: OnLike }) {
   const label = PROMPTS[prompt.promptId].label;
   return (
     <Block onLike={onLike} likeLabel={`“${label}”`}>
-      <Text variant="caption" color={colors.inkMuted}>
+      <Text variant="bodyStrong" color={colors.inkMuted}>
         {label}
       </Text>
-      <Text variant="quote" style={{ paddingRight: onLike ? 44 : 0 }}>
+      <Text variant="quote" style={{ paddingRight: onLike ? 44 : 0, paddingBottom: onLike ? space.lg : 0 }}>
         {prompt.answer}
       </Text>
     </Block>
@@ -73,10 +80,10 @@ export function PromptCard({ prompt, onLike }: { prompt: PromptAnswer; onLike?: 
 export function VoicePromptCard({ voice, onLike }: { voice: NonNullable<Creator['voice']>; onLike?: OnLike }) {
   return (
     <Block onLike={onLike} likeLabel="voice prompt">
-      <Text variant="caption" color={colors.inkMuted}>
+      <Text variant="bodyStrong" color={colors.inkMuted}>
         {PROMPTS[voice.promptId].label}
       </Text>
-      <View style={{ paddingRight: onLike ? 48 : 0 }}>
+      <View style={{ paddingRight: onLike ? 52 : 0 }}>
         <VoicePlayer uri={voice.uri} seconds={voice.seconds} />
       </View>
     </Block>
@@ -91,11 +98,10 @@ export function BasicsList({ creator, band }: { creator: Creator; band?: string 
     { icon: 'clock', label: 'Free on', value: describe.availability(creator) },
     { icon: 'language', label: 'Speaks', value: describe.languages(creator) },
     { icon: 'rupee', label: 'Works on', value: describe.terms(creator) },
-    { icon: creator.openToOnline ? 'globe' : 'location', label: 'Collabs', value: `${creator.openToOnline ? 'In person or online' : 'In person only'}${band ? ` · ${band}` : ''}` },
+    { icon: creator.openToOnline ? 'globe' : 'location', label: 'Collabs', value: `${creator.openToOnline ? 'In person or online' : 'In person only'}${band ? `, ${band.toLowerCase()}` : ''}` },
   ];
   return (
     <Block>
-      <SectionLabel>Basics</SectionLabel>
       <View>
         {rows
           .filter((r) => r.value)
@@ -117,7 +123,7 @@ export function SkillsAndCredits({ creator, onLike }: { creator: Creator; onLike
     <Block onLike={creator.credits.length ? onLike : undefined} likeLabel="credits">
       {creator.skills.length > 0 && (
         <>
-          <SectionLabel>Skills and tools</SectionLabel>
+          <Text variant="heading">Skills and tools</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {creator.skills.map((s) => (
               <Chip key={s} label={SKILLS[s].label} small />
@@ -127,11 +133,13 @@ export function SkillsAndCredits({ creator, onLike }: { creator: Creator; onLike
       )}
       {creator.credits.length > 0 && (
         <>
-          <SectionLabel style={{ marginTop: space.sm }}>Credits</SectionLabel>
+          <Text variant="heading" style={{ marginTop: space.sm }}>
+            Credits
+          </Text>
           {creator.credits.map((c) => (
-            <View key={c.title} style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', paddingRight: onLike ? 48 : 0 }}>
-              <View style={{ width: 36, height: 36, borderRadius: radius.sm, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="star" size={16} color={colors.accent} />
+            <View key={c.title} style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', paddingRight: onLike ? 52 : 0 }}>
+              <View style={{ width: 40, height: 40, borderRadius: radius.sm, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="star" size={17} color={colors.accent} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">{c.title}</Text>
@@ -150,18 +158,13 @@ export function SkillsAndCredits({ creator, onLike }: { creator: Creator; onLike
 /** Reputation as facts, not star ratings. */
 export function Stats({ creator }: { creator: Creator }) {
   const items = [
-    { value: String(creator.completedCollabs), label: 'collabs done' },
-    { value: `${Math.round(creator.responseRate * 100)}%`, label: 'reply rate' },
-    ...creator.platforms.map((p) => ({ value: compactCount(p.followers), label: p.kind === 'instagram' ? 'on Instagram' : 'on YouTube' })),
+    { value: String(creator.completedCollabs), label: 'Collabs done' },
+    { value: `${Math.round(creator.responseRate * 100)}%`, label: 'Reply rate' },
+    ...creator.platforms.map((p) => ({ value: compactCount(p.followers), label: p.kind === 'instagram' ? 'Instagram' : 'YouTube' })),
   ];
   return (
     <Block>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Icon name={creator.verificationTier >= 2 ? 'verified' : 'shield'} size={16} color={creator.verificationTier >= 2 ? colors.like : colors.inkSubtle} />
-        <Text variant="caption" color={colors.inkMuted}>
-          {VERIFICATION_LABELS[creator.verificationTier]}
-        </Text>
-      </View>
+      {creator.bio ? <Text color={colors.inkMuted}>{creator.bio}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xl }}>
         {items.map((i) => (
           <View key={i.label}>
@@ -172,26 +175,36 @@ export function Stats({ creator }: { creator: Creator }) {
           </View>
         ))}
       </View>
-      {creator.bio ? <Text color={colors.inkMuted}>{creator.bio}</Text> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Icon name={creator.verificationTier >= 2 ? 'verified' : 'shield'} size={16} color={creator.verificationTier >= 2 ? colors.accent : colors.inkSubtle} />
+        <Text variant="caption" color={colors.inkMuted}>
+          {VERIFICATION_LABELS[creator.verificationTier]}
+        </Text>
+      </View>
     </Block>
   );
 }
 
 /**
- * Everything below the hero, in the order Hinge interleaves it:
- * a prompt, the basics, another prompt, the work, the facts.
+ * Everything below the cover photo, interleaved the way Hinge does it:
+ * a prompt, a photo, the basics, another prompt, another photo, the work.
  */
-export function ProfileSections({ creator, match, onLike }: { creator: Creator; match?: Match; onLike?: OnLike }) {
+export function ProfileSections({ creator, match, onLike, mediaEnabled = true }: { creator: Creator; match?: Match; onLike?: OnLike; mediaEnabled?: boolean }) {
   const [first, ...rest] = creator.prompts;
+  const [, photo2, photo3] = creator.photos ?? [];
+  const heart = (section: string) => onLike && <LikeButton label={section} onPress={() => onLike(section)} />;
   return (
     <View style={{ gap: space.md }}>
       {match && <MatchReasons match={match} />}
       {first && <PromptCard prompt={first} onLike={onLike} />}
+      {photo2 && <PhotoBlock uri={photo2} corner={heart('photo')} />}
       <BasicsList creator={creator} band={match?.band.label} />
       {creator.voice && <VoicePromptCard voice={creator.voice} onLike={onLike} />}
       {rest.map((p) => (
         <PromptCard key={p.promptId} prompt={p} onLike={onLike} />
       ))}
+      {photo3 && <PhotoBlock uri={photo3} corner={heart('photo')} />}
+      <ReelTile creator={creator} enabled={mediaEnabled} corner={heart('reel')} />
       <SkillsAndCredits creator={creator} onLike={onLike} />
       <Stats creator={creator} />
     </View>

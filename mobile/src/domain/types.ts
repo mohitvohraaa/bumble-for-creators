@@ -45,6 +45,10 @@ export type Creator = {
   prompts: PromptAnswer[];
   skills: SkillId[];
   credits: Credit[];
+  /** One line under the name, like a byline: what they are known for. */
+  headline?: string;
+  /** Profile photos, first one is the cover. */
+  photos?: string[];
   reel?: Reel;
   /** Local file of a recorded voice prompt (only your own profile has one today). */
   voice?: { promptId: PromptId; uri: string; seconds: number };

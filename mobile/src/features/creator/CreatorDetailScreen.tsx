@@ -13,10 +13,10 @@ import { getCreator } from '@/data/sample-creators';
 import { scoreCandidate, WEIGHTS, type Match, type Signal } from '@/matching/score';
 import { useActivity } from '@/state/activity';
 import { useMe } from '@/state/profile';
-import { Button, colors, EmptyState, Icon, IconButton, radius, Screen, SectionLabel, space, Text } from '@/ui';
+import { Button, colors, EmptyState, Icon, IconButton, MatchPill, radius, Screen, space, Text } from '@/ui';
 
 import { profileAsCreator, roleLine, townName } from './format';
-import { Hero } from './media';
+import { HeadlineRibbon, PhotoHero } from './media';
 import { ProfileSections } from './sections';
 
 const SIGNAL_LABELS: Record<Signal, string> = {
@@ -51,14 +51,26 @@ export function CreatorDetailScreen() {
   return (
     <Screen edges={[]}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
-        <Hero creator={creator} height={height * 0.6} active>
-          <Text variant="hero">{creator.name}</Text>
-          <Text variant="heading">{roleLine(creator)}</Text>
-          <Text variant="caption" color={colors.inkMuted}>
-            {match ? `${match.remote ? 'Online collab' : match.band.label} · ` : ''}
-            {townName(creator.townId)}
-          </Text>
-        </Hero>
+        <PhotoHero creator={creator} height={height * 0.62} top={creator.headline ? <View style={{ marginTop: insets.top + 48 }}><HeadlineRibbon text={creator.headline} /></View> : null}>
+          <View style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Text variant="display" style={{ flexShrink: 1 }}>
+                {creator.name}
+              </Text>
+              {creator.verificationTier >= 2 && <Icon name="verified" size={22} color={colors.accent} />}
+            </View>
+            <Text variant="heading" color={colors.ink}>
+              {roleLine(creator)}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              {match && <MatchPill score={match.score} />}
+              <Text variant="caption" color={colors.ink}>
+                {townName(creator.townId)}
+                {match ? `, ${match.remote ? 'works online' : match.band.label.toLowerCase()}` : ''}
+              </Text>
+            </View>
+          </View>
+        </PhotoHero>
         <View style={{ padding: space.md, gap: space.md }}>
           {isMe && (
             <Text variant="caption" color={colors.inkMuted} style={{ textAlign: 'center' }}>
@@ -71,19 +83,19 @@ export function CreatorDetailScreen() {
       </ScrollView>
 
       <View style={{ position: 'absolute', top: insets.top + space.sm, left: space.lg }}>
-        <IconButton icon="back" label="Back" background="rgba(0,0,0,0.45)" border="transparent" onPress={() => router.back()} />
+        <IconButton icon="back" label="Back" background="rgba(0,0,0,0.55)" onPress={() => router.back()} />
       </View>
 
       {!isMe && (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, paddingBottom: Math.max(insets.bottom, space.lg), backgroundColor: colors.scrim }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: space.lg, paddingBottom: Math.max(insets.bottom, space.lg), backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line }}>
           {matched ? (
-            <Button label="Open chat" icon="chat" onPress={() => router.push(`/chat/${creator.id}`)} />
+            <Button label="Open collab space" icon="chat" onPress={() => router.push(`/chat/${creator.id}`)} />
           ) : decision === 'like' ? (
-            <Button label="Like sent" icon="check" variant="secondary" disabled onPress={() => {}} />
+            <Button label="Request sent" icon="check" variant="secondary" disabled onPress={() => {}} />
           ) : (
             <Button
-              label="Collab"
-              icon="heart"
+              label="Connect"
+              icon="connect"
               onPress={() => {
                 const isMatch = activity.like(creator, { section: 'profile' });
                 if (isMatch) router.replace(`/chat/${creator.id}`);
@@ -103,18 +115,18 @@ function Breakdown({ match }: { match: Match }) {
     <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg, gap: space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Icon name="info" size={16} color={colors.inkMuted} />
-        <SectionLabel>How {match.score}% is worked out</SectionLabel>
+        <Text variant="heading">How {match.score}% is worked out</Text>
       </View>
       {(Object.keys(WEIGHTS) as Signal[]).map((signal) => (
         <View key={signal} style={{ gap: 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text variant="caption">{SIGNAL_LABELS[signal]}</Text>
             <Text variant="caption" color={colors.inkMuted}>
-              {Math.round(match.breakdown[signal] * 100)}% · weight {Math.round(WEIGHTS[signal] * 100)}%
+              {Math.round(match.breakdown[signal] * 100)}%, counts {Math.round(WEIGHTS[signal] * 100)}%
             </Text>
           </View>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised }}>
-            <View style={{ height: 6, borderRadius: 3, width: `${Math.round(match.breakdown[signal] * 100)}%`, backgroundColor: colors.accent }} />
+            <View style={{ height: 6, borderRadius: 3, width: `${Math.round(match.breakdown[signal] * 100)}%`, backgroundColor: colors.like }} />
           </View>
         </View>
       ))}

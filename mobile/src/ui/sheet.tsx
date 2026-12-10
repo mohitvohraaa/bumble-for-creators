@@ -7,7 +7,6 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Sheen } from './surfaces';
 import { Text } from './text';
 import { colors, radius, space } from './theme';
 
@@ -36,12 +35,10 @@ export function Sheet({
             borderTopRightRadius: radius.xl,
             borderWidth: 1,
             borderColor: colors.line,
-            borderTopColor: colors.edgeLight,
             maxHeight: '85%',
             overflow: 'hidden',
             paddingBottom: Math.max(insets.bottom, space.lg),
           }}>
-          <Sheen strength={0.07} />
           <View style={{ alignItems: 'center', paddingTop: space.sm + 2 }}>
             <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.surfaceRaised }} />
           </View>

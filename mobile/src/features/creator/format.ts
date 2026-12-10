@@ -7,13 +7,9 @@ export function firstName(name: string): string {
   return name.split(' ')[0];
 }
 
-/** "Videographer · Editor" */
+/** "Videographer, Editor" */
 export function roleLine(creator: Pick<Creator, 'roles'>): string {
-  return creator.roles.map((r) => ROLES[r].short).join(' · ');
-}
-
-export function roleColor(creator: Pick<Creator, 'roles'>): string {
-  return ROLES[creator.roles[0]].color;
+  return creator.roles.map((r) => ROLES[r].short).join(', ');
 }
 
 export function townName(townId: string): string {
@@ -30,7 +26,7 @@ export function compactCount(n: number): string {
 export const describe = {
   intention: (c: Pick<Creator, 'intention'>) => INTENTIONS[c.intention].label,
   availability: (c: Pick<Creator, 'availability'>) => c.availability.map((a) => AVAILABILITY[a].label).join(', '),
-  languages: (c: Pick<Creator, 'languages'>) => c.languages.map((l) => LANGUAGES[l].label).join(' · '),
+  languages: (c: Pick<Creator, 'languages'>) => c.languages.map((l) => LANGUAGES[l].label).join(', '),
   terms: (c: Pick<Creator, 'terms'>) => c.terms.map((t) => TERMS[t].label).join(', '),
   lookingFor: (c: Pick<Creator, 'lookingFor'>) => c.lookingFor.map((r) => ROLES[r].short).join(', '),
 };
@@ -56,6 +52,7 @@ export function profileAsCreator(me: MyProfile): Creator {
     skills: me.skills,
     credits: me.credits,
     voice: me.voice,
+    photos: me.selfie ? [me.selfie.uri] : [],
     platforms: [],
     completedCollabs: 0,
     responseRate: 1,

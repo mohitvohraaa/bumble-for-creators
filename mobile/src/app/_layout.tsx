@@ -7,7 +7,6 @@
  * Stack holding the tabs, profiles and chats, guarded so anyone without a
  * profile goes to onboarding first.
  */
-import { Syne_600SemiBold, Syne_700Bold, Syne_800ExtraBold, useFonts } from '@expo-google-fonts/syne';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -24,9 +23,7 @@ SplashScreen.preventAutoHideAsync();
 function RootNavigator() {
   const profile = useProfile();
   const activity = useActivity();
-  // Display font (see src/ui/theme.ts). If it fails to load, the system font is used.
-  const [fontsLoaded, fontError] = useFonts({ Syne_600SemiBold, Syne_700Bold, Syne_800ExtraBold });
-  const ready = profile.ready && activity.ready && (fontsLoaded || fontError !== null);
+  const ready = profile.ready && activity.ready;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -35,7 +32,7 @@ function RootNavigator() {
   if (!ready) return null;
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'fade_from_bottom' }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'default' }}>
       <Stack.Protected guard={profile.me !== null}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="creator/[id]" options={{ animation: 'slide_from_bottom' }} />
