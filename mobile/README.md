@@ -23,7 +23,17 @@ Look: copied from the real app screenshots you picked, mostly Inthecircle: black
 - **Voice prompt.** Recorded and stored on the phone only.
 - **Likes you send** only become a match with sample creators who already "liked you". Nobody replies to chats.
 
-## Run it (no Android Studio or Xcode needed)
+## Run it on your phone with Expo Go (no Android Studio or Xcode needed)
+
+Expo Go is a free app that runs this project straight from your computer. Changes you save show up on the phone in a second or two.
+
+### What you need, once
+1. **Node.js 22.13 or newer** (22 LTS or 24 LTS) on your computer ([nodejs.org](https://nodejs.org), LTS). Check with `node -v`.
+2. **Expo Go** on your phone, the latest version: [Play Store](https://play.google.com/store/apps/details?id=host.exp.exponent) or [App Store](https://apps.apple.com/app/expo-go/id982107779). This project uses Expo SDK 58, and Expo Go only opens the SDK it was built for, so update it if it's old.
+3. This repo cloned on your computer.
+
+### Every time
+From the repo root:
 
 ```bash
 cd mobile
@@ -31,15 +41,31 @@ npm install
 npx expo start
 ```
 
+`npm install` is only needed the first time and after pulling new changes. A QR code appears in the terminal. Then:
+
 | Where | What to do |
 |---|---|
-| **Android phone** | Open Expo Go → *Scan QR code* → scan the code in the terminal |
-| **iPhone** | Point the Camera app at the QR code → tap the banner |
+| **Android phone** | Open Expo Go, tap *Scan QR code*, scan the code in the terminal |
+| **iPhone** | Point the Camera app at the QR code, tap the banner that opens Expo Go |
 | **Browser** | Press `w` in the terminal |
 
-- Phone and Mac must be on the **same Wi-Fi**. If they can't connect, use `npx expo start --tunnel`.
-- If Expo asks you to sign in, use `npx expo start --offline`.
-- To start over, go to **Profile → Start over**.
+The first load takes about a minute while the app is built. You start at onboarding, because each phone saves its own profile.
+
+### While it's running
+- Press `r` in the terminal to reload the app; shake the phone for the developer menu.
+- Edit any file in `src/` and save: the phone updates by itself.
+- Press `Ctrl+C` in the terminal to stop.
+- To start over inside the app, go to **Profile → Start over**.
+
+### If something goes wrong
+| Problem | Fix |
+|---|---|
+| `npx expo start` asks *"Need to install the following packages: expo"* | You're in the wrong folder. Press `Ctrl+C`, `cd` into `mobile`, and run it again |
+| Phone can't connect, or loads forever | Phone and computer must be on the **same Wi-Fi**. Office, college or hotel Wi-Fi often blocks this: run `npx expo start --tunnel` instead (say yes if it offers to install a package) |
+| *"Project is incompatible with this version of Expo Go"* | Update Expo Go from the store |
+| *"Port 8081 is being used"* | Say yes to the other port it offers, or pick one: `npx expo start --port 8095` |
+| Expo asks you to sign in | Run `npx expo start --offline` |
+| Old screens or strange errors after pulling | Run `npx expo start --clear` to rebuild from scratch |
 
 ## Checks
 
