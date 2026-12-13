@@ -4,14 +4,16 @@
  */
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 
+import { errorMessage } from '@/api/messages';
 import { roleLine, townName } from '@/features/creator/format';
 import { matchRows } from '@/state/activity-logic';
 import { BasicsEditor } from '@/features/onboarding/BasicsEditor';
 import { SelfieCapture } from '@/features/onboarding/SelfieCapture';
 import { useActivity } from '@/state/activity';
 import { useMe, useProfile } from '@/state/profile';
+import { useSession } from '@/state/session';
 import { Avatar, Button, Card, Chip, colors, Divider, Icon, Pill, Screen, SectionLabel, Sheet, space, TAB_BAR_CLEARANCE, TabHeader, Text, TextField, ToggleRow, type IconName } from '@/ui';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -53,7 +55,9 @@ function Badge({ icon, label, status, done, action }: { icon: IconName; label: s
 
 export function ProfileScreen() {
   const me = useMe();
-  const { update, reset } = useProfile();
+  const { update, syncError } = useProfile();
+  const session = useSession();
+  const [accountError, setAccountError] = useState<string | null>(null);
   const activity = useActivity();
   const [selfieOpen, setSelfieOpen] = useState(false);
   const [basicsOpen, setBasicsOpen] = useState(false);
@@ -72,6 +76,11 @@ export function ProfileScreen() {
     <Screen>
       <TabHeader title="Profile" />
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: 0, paddingBottom: TAB_BAR_CLEARANCE + space.lg, gap: space.xl }}>
+        {syncError ? (
+          <Text variant="caption" color={colors.pass} accessibilityLiveRegion="polite">
+            Your last change wasn’t saved. {errorMessage(syncError)}
+          </Text>
+        ) : null}
         {/* Your card */}
         <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.md }}>
           <Avatar name={me.name} photo={me.selfie?.uri} size={104} ring={colors.accent} />
@@ -143,15 +152,36 @@ export function ProfileScreen() {
           </View>
         </Section>
 
-        <Button
-          label="Start over (clears this device)"
-          variant="ghost"
-          icon="trash"
-          onPress={() => {
-            activity.clearAll();
-            reset();
-          }}
-        />
+        <View style={{ gap: space.sm }}>
+          {accountError && (
+            <Text variant="caption" color={colors.pass}>
+              {accountError}
+            </Text>
+          )}
+          <Button
+            label="Sign out"
+            variant="secondary"
+            onPress={() => {
+              activity.clearAll();
+              session.signOut();
+            }}
+          />
+          <Button
+            label="Delete account"
+            variant="ghost"
+            icon="trash"
+            onPress={() =>
+              confirmDelete(async () => {
+                try {
+                  await session.deleteAccount();
+                  activity.clearAll();
+                } catch (err) {
+                  setAccountError(errorMessage(err));
+                }
+              })
+            }
+          />
+        </View>
       </ScrollView>
 
       <Sheet visible={basicsOpen} onClose={() => setBasicsOpen(false)} title="Basics" footer={<Button label="Done" onPress={() => setBasicsOpen(false)} />}>
@@ -162,4 +192,12 @@ export function ProfileScreen() {
       </Sheet>
     </Screen>
   );
+}
+
+/** Deleting is permanent, so ask first. */
+function confirmDelete(onConfirm: () => void) {
+  Alert.alert('Delete your account?', 'Your profile and sign-in are removed for good. This can’t be undone.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Delete', style: 'destructive', onPress: onConfirm },
+  ]);
 }

@@ -47,7 +47,8 @@
           "microphonePermission": "Velora uses the microphone to record your optional voice prompt."
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
