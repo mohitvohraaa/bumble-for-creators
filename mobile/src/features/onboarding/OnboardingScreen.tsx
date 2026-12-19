@@ -7,6 +7,7 @@
 import { useState, type ComponentType } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 
+import { errorMessage } from '@/api/messages';
 import { PROMPT_IDS, PROMPTS, ROLE_IDS, ROLES, SKILL_IDS, SKILLS, type PromptId } from '@/domain/taxonomy';
 import type { MyProfile } from '@/domain/types';
 import { suggestPartnerRoles } from '@/matching/complements';
@@ -51,14 +52,23 @@ export function OnboardingScreen() {
   const { save } = useProfile();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [index, setIndex] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const step = STEPS[index];
   const last = index === STEPS.length - 1;
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
 
-  const next = () => {
+  const next = async () => {
     if (!last) return setIndex(index + 1);
-    // Keep only answered prompts; the guard in _layout then opens the tabs.
-    save({ ...draft, name: draft.name.trim(), prompts: draft.prompts.filter((p) => p.answer.trim()) });
+    // Keep only answered prompts; once the server has it, the guard in _layout opens the tabs.
+    setSaving(true);
+    setError(null);
+    try {
+      await save({ ...draft, name: draft.name.trim(), prompts: draft.prompts.filter((p) => p.answer.trim()) });
+    } catch (err) {
+      setError(errorMessage(err));
+      setSaving(false);
+    }
   };
 
   return (
@@ -85,9 +95,14 @@ export function OnboardingScreen() {
         </ScrollView>
 
         <View style={{ paddingHorizontal: space.xl, paddingVertical: space.md, gap: space.sm }}>
-          <Button label={last ? 'Start discovering' : 'Continue'} disabled={!step.isValid(draft)} onPress={next} />
+          {error && (
+            <Text variant="caption" color={colors.pass} accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          )}
+          <Button label={saving ? 'Saving…' : last ? 'Start discovering' : 'Continue'} disabled={!step.isValid(draft) || saving} onPress={next} />
           {step.optional && !last && <Button label="Skip for now" variant="ghost" onPress={() => setIndex(index + 1)} />}
-          {step.optional && last && !draft.selfie && <Button label="Skip and finish" variant="ghost" onPress={next} />}
+          {step.optional && last && !draft.selfie && <Button label="Skip and finish" variant="ghost" disabled={saving} onPress={next} />}
         </View>
       </KeyboardAvoidingView>
     </Screen>
