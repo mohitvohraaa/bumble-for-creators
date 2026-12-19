@@ -92,6 +92,16 @@ describe('my profile', () => {
     assert.equal((await t.call('GET', '/v1/me', undefined, s.accessToken)).status, 404);
     assert.equal((await t.call('POST', '/v1/auth/refresh', { refreshToken: s.refreshToken })).status, 401);
   });
+
+  test('a failed query never logs profile data', async (ctx) => {
+    const log = ctx.mock.method(console, 'error', () => {});
+    await t.call('DELETE', '/v1/me', undefined, token);
+    // The access token outlives the account, so this insert hits the foreign key.
+    assert.equal((await t.call('PUT', '/v1/me/profile', { ...valid, adultConfirmed: true }, token)).status, 500);
+    const line = String(log.mock.calls[0]?.arguments[0]);
+    assert.match(line, /foreign key/);
+    assert.ok(!line.includes(valid.name));
+  });
 });
 
 /** Use real IDs from the shared vocabulary so the test doesn't break when lists change. */

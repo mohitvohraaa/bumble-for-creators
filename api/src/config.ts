@@ -30,9 +30,9 @@ const Env = z
     /**
      * Supabase project URL, e.g. https://abcd.supabase.co. Used only to verify
      * Google sign-in tokens (public JWKS); no Supabase secret is needed here.
-     * Unset = Google sign-in is turned off.
+     * Unset or empty = Google sign-in is turned off.
      */
-    SUPABASE_URL: z.url().optional(),
+    SUPABASE_URL: z.preprocess((v) => v || undefined, z.url().optional()),
     /** True when behind a proxy or load balancer that sets X-Forwarded-For. */
     TRUST_PROXY: z.stringbool().default(false),
   })
