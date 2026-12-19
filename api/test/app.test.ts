@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
+import { loadConfig } from '../src/config.ts';
 import { closeDb, setup } from './helpers.ts';
 
 const { app, call } = setup();
@@ -36,4 +37,10 @@ test('unknown fields are rejected', async () => {
   const res = await call('POST', '/v1/auth/otp/request', { phone: '9876543210', admin: true });
   assert.equal(res.status, 400);
   assert.equal(res.body.error.code, 'invalid_request');
+});
+
+test('an empty SUPABASE_URL, as in .env.example, turns Google sign-in off', () => {
+  const secret = 'x'.repeat(32);
+  const config = loadConfig({ DATABASE_URL: 'postgres://localhost/x', JWT_SECRET: secret, OTP_SECRET: secret, SUPABASE_URL: '' });
+  assert.equal(config.SUPABASE_URL, undefined);
 });

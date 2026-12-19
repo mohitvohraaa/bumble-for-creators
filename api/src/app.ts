@@ -7,6 +7,7 @@
  * - Request bodies are validated with zod before any handler logic runs.
  * - Errors are thrown as ApiError and rendered in one shape here.
  */
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
@@ -63,7 +64,9 @@ export function createApp(deps: AppDeps) {
     if (err instanceof z.ZodError) {
       return c.json(errorBody('invalid_request', 'Request failed validation', rid, z.flattenError(err)), 400);
     }
-    console.error(JSON.stringify({ level: 'error', requestId: rid, msg: err.message, stack: err.stack }));
+    // Drizzle puts query parameters (names, phone numbers) in its message, so log the database's own error instead.
+    const safe = err instanceof DrizzleQueryError ? (err.cause ?? new Error('query failed')) : err;
+    console.error(JSON.stringify({ level: 'error', requestId: rid, msg: safe.message, stack: safe.stack }));
     return c.json(errorBody('internal', 'Something went wrong', rid), 500);
   });
 

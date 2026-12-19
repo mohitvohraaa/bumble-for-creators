@@ -91,7 +91,7 @@ function PhoneStep({ onSent }: { onSent: (phone: string) => void }) {
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
-            maxLength={14}
+            maxLength={18}
             accessibilityLabel="Mobile number"
           />
         </View>
