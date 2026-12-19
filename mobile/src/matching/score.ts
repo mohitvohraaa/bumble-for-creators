@@ -120,10 +120,10 @@ export function scoreCandidate(me: Seeker, them: Creator, options: MatchOptions)
 
   const place = getPlace(them.townId);
   const distanceReason = remote
-    ? `Open to online collabs · ${place.name}`
+    ? `Open to online collabs, based in ${place.name}`
     : band.id === 'same-town'
-      ? `Same town · ${place.name}`
-      : `${band.label} · ${place.name}`;
+      ? `Same town: ${place.name}`
+      : `${band.label}, in ${place.name}`;
 
   // Reasons ordered by how much each signal contributed to the score.
   const reasons = (

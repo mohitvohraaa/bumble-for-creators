@@ -39,7 +39,7 @@ export function BasicsEditor({ value, onChange }: { value: Basics; onChange: (pa
     <View>
       <ListRow icon="sparkle" label="Here for" value={describe.intention(value)} onPress={() => setOpen('intention')} />
       <Divider />
-      <ListRow icon="location" label="Town" value={`${townName(value.townId)} · within ${value.radiusKm} km`} onPress={() => setOpen('town')} />
+      <ListRow icon="location" label="Town" value={`${townName(value.townId)}, within ${value.radiusKm} km`} onPress={() => setOpen('town')} />
       <Divider />
       <ListRow icon="language" label="Languages" value={describe.languages(value)} onPress={() => setOpen('languages')} />
       <Divider />
@@ -60,7 +60,7 @@ export function BasicsEditor({ value, onChange }: { value: Basics; onChange: (pa
       <Sheet visible={open === 'town'} onClose={close} title="Where are you based?" footer={<Button label="Done" onPress={close} />}>
         <ChipGroup label="Town (we only ever show a distance band, never your exact spot)">
           {PLACES.map((p) => (
-            <Chip key={p.id} label={`${p.name} · ${p.nameLocal}`} selected={value.townId === p.id} onPress={() => onChange({ townId: p.id })} />
+            <Chip key={p.id} label={`${p.name} (${p.nameLocal})`} selected={value.townId === p.id} onPress={() => onChange({ townId: p.id })} />
           ))}
         </ChipGroup>
         <ChipGroup label="How far will you travel?">

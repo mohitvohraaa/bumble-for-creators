@@ -15,6 +15,7 @@ import {
   pendingRequests,
   resetPasses,
   sendMessage,
+  undoPass,
 } from './activity-logic';
 
 const liker = SAMPLE_CREATORS.find((c) => c.likesYou)!;
@@ -73,5 +74,17 @@ describe('rooms', () => {
     assert.equal(containsHiddenWord('Pay a JOINING fee first', ['joining fee']), true);
     assert.equal(containsHiddenWord('Shoot on Sunday?', ['joining fee']), false);
     assert.equal(containsHiddenWord('anything', ['  ']), false);
+  });
+});
+
+describe('undo', () => {
+  it('undoing a pass puts the creator back in the deck', () => {
+    const passed = pass(emptyState(), stranger.id);
+    assert.equal(undoPass(passed, stranger.id).decisions[stranger.id], undefined);
+  });
+
+  it('a like cannot be undone', () => {
+    const liked = like(emptyState(), stranger, {}, 1).state;
+    assert.equal(undoPass(liked, stranger.id).decisions[stranger.id], 'like');
   });
 });

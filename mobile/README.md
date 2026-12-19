@@ -9,21 +9,31 @@ The Android + iOS app, built with **Expo (SDK 58) + React Native + TypeScript**.
 | Area | What you can do | Pattern borrowed from |
 |---|---|---|
 | **Onboarding** | 7 steps: name and roles, basics as a list, who you want to work with, skills and credits, two prompts, a voice prompt, a selfie | Hinge, Bumble, Vampr |
-| **Discover** | Swipe right to collab, left to pass, with stamps. Cards are ordered by the matching engine and show the match %. Scroll inside a card; heart any section and add a note. A reel plays on the top card | Tinder, Bumble, Hinge, Reels, Inthecircle |
-| **Matches** | If they already liked you, you go straight to the chat. The bell shows people who want to work with you | Bumble, Inthecircle |
-| **Rooms** | Matches list with "Your turn"; requests inbox; chat with like cards and meetup proposals at public hubs | Hinge, Bumble |
-| **Posts** | Board of project asks, feed of finished collabs, events at public hubs | Inthecircle, Instagram |
-| **Profile** | Verification badges, basics, Discover filters, hidden words, preview your own card | Bumble, Hinge |
+| **Discover** | Photo-first cards with a headline ribbon, ordered by the matching engine. Swipe or tap Connect / Skip (with Connect and Skip stamps), Undo the last skip. Scroll inside a card; heart any photo or prompt and add a note. Filter chips: all, nearby, or a role you want | Inthecircle, Vampr, Tinder, Bumble, Hinge |
+| **Matches** | If they already liked you, a match screen opens the collab space. The bell shows people who want to work with you | Bumble, Vampr, Inthecircle |
+| **Rooms** | Matches list with "Your turn"; requests inbox; each chat is a collab space with a 3-step plan (say hi, agree on the idea, pick a public place) above like cards and meetup proposals | Inthecircle, Vampr, Hinge, Bumble |
+| **Board** | Suggested creators, then project asks, finished collabs and events at public hubs | Inthecircle, Instagram |
+| **Profile** | Your photo and stats, verification badges, basics, Discover filters, hidden words, preview your own card | Inthecircle, Bumble, Hinge |
 
-Look: dark and premium (Inthecircle), one saffron accent.
+Look: copied from the real app screenshots you picked, mostly Inthecircle: black background, full photos with a dark fade, a purple accent for your actions and green for matches, heavy system type, a floating tab bar.
 
 ### Not real yet
-- **Sample data.** 20 fictional creators, posts and events. Reels are small public test clips, not anyone's work.
+- **Sample data.** 20 fictional creators, posts and events. Photos are free Unsplash pictures (unsplash.com/license) standing in for uploads; the people in them are not these creators. Reels are small public test clips, not anyone's work.
 - **Selfie.** The photo is stored on the phone and marked "pending". There is no liveness or face check yet; that needs the backend and a vendor.
 - **Voice prompt.** Recorded and stored on the phone only.
 - **Likes you send** only become a match with sample creators who already "liked you". Nobody replies to chats.
 
-## Run it (no Android Studio or Xcode needed)
+## Run it on your phone with Expo Go (no Android Studio or Xcode needed)
+
+Expo Go is a free app that runs this project straight from your computer. Changes you save show up on the phone in a second or two.
+
+### What you need, once
+1. **Node.js 22.13 or newer** (22 LTS or 24 LTS) on your computer ([nodejs.org](https://nodejs.org), LTS). Check with `node -v`.
+2. **Expo Go** on your phone, the latest version: [Play Store](https://play.google.com/store/apps/details?id=host.exp.exponent) or [App Store](https://apps.apple.com/app/expo-go/id982107779). This project uses Expo SDK 58, and Expo Go only opens the SDK it was built for, so update it if it's old.
+3. This repo cloned on your computer.
+
+### Every time
+From the repo root:
 
 ```bash
 cd mobile
@@ -31,15 +41,31 @@ npm install
 npx expo start
 ```
 
+`npm install` is only needed the first time and after pulling new changes. A QR code appears in the terminal. Then:
+
 | Where | What to do |
 |---|---|
-| **Android phone** | Open Expo Go → *Scan QR code* → scan the code in the terminal |
-| **iPhone** | Point the Camera app at the QR code → tap the banner |
+| **Android phone** | Open Expo Go, tap *Scan QR code*, scan the code in the terminal |
+| **iPhone** | Point the Camera app at the QR code, tap the banner that opens Expo Go |
 | **Browser** | Press `w` in the terminal |
 
-- Phone and Mac must be on the **same Wi-Fi**. If they can't connect, use `npx expo start --tunnel`.
-- If Expo asks you to sign in, use `npx expo start --offline`.
-- To start over, go to **Profile → Start over**.
+The first load takes about a minute while the app is built. You start at onboarding, because each phone saves its own profile.
+
+### While it's running
+- Press `r` in the terminal to reload the app; shake the phone for the developer menu.
+- Edit any file in `src/` and save: the phone updates by itself.
+- Press `Ctrl+C` in the terminal to stop.
+- To start over inside the app, go to **Profile → Start over**.
+
+### If something goes wrong
+| Problem | Fix |
+|---|---|
+| `npx expo start` asks *"Need to install the following packages: expo"* | You're in the wrong folder. Press `Ctrl+C`, `cd` into `mobile`, and run it again |
+| Phone can't connect, or loads forever | Phone and computer must be on the **same Wi-Fi**. Office, college or hotel Wi-Fi often blocks this: run `npx expo start --tunnel` instead (say yes if it offers to install a package) |
+| *"Project is incompatible with this version of Expo Go"* | Update Expo Go from the store |
+| *"Port 8081 is being used"* | Say yes to the other port it offers, or pick one: `npx expo start --port 8095` |
+| Expo asks you to sign in | Run `npx expo start --offline` |
+| Old screens or strange errors after pulling | Run `npx expo start --clear` to rebuild from scratch |
 
 ## Checks
 
@@ -56,7 +82,7 @@ src/
 ├── app/                    routes only (Expo Router). Each file is one line that
 │   │                       re-exports a screen from src/features.
 │   ├── _layout.tsx         providers, gestures, onboarding guard
-│   ├── (tabs)/             Discover, Posts, Rooms, Profile
+│   ├── (tabs)/             Discover, Board, Rooms, Profile
 │   ├── creator/[id].tsx    full profile (/creator/me previews yours)
 │   ├── chat/[id].tsx       a chat
 │   └── onboarding.tsx
@@ -65,7 +91,7 @@ src/
 │   ├── creator/            profile sections, media (reel, voice), detail screen, format helpers
 │   ├── onboarding/         steps, BasicsEditor, VoiceRecorder, SelfieCapture
 │   ├── rooms/              matches, requests, chat
-│   ├── posts/              board, feed, events
+│   ├── posts/              Board tab: projects, collabs, events
 │   └── profile/
 ├── ui/                     design system: theme tokens, Text, Button, Chip, Sheet, Icon…
 ├── state/                  app state

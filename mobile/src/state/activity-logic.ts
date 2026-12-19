@@ -65,6 +65,13 @@ export function pass(state: ActivityState, creatorId: string): ActivityState {
   return { ...state, decisions: { ...state.decisions, [creatorId]: 'pass' } };
 }
 
+/** Undo a swipe left (likes can't be taken back: they may already be a match). */
+export function undoPass(state: ActivityState, creatorId: string): ActivityState {
+  if (state.decisions[creatorId] !== 'pass') return state;
+  const { [creatorId]: _removed, ...decisions } = state.decisions;
+  return { ...state, decisions };
+}
+
 /**
  * Swipe right, or like one section with an optional note.
  * It's a match when they already liked you.

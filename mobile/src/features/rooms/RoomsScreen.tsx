@@ -8,16 +8,11 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { getCreator, SAMPLE_CREATORS } from "@/data/sample-creators";
 import type { Creator } from "@/domain/types";
-import {
-  firstName,
-  roleColor,
-  roleLine,
-  timeAgo,
-} from "@/features/creator/format";
+import { firstName, roleLine, timeAgo } from "@/features/creator/format";
+import { coverPhoto } from "@/features/creator/media";
 import { scoreCandidate } from "@/matching/score";
 import { useActivity } from "@/state/activity";
 import {
@@ -32,11 +27,11 @@ import {
   Avatar,
   Button,
   Card,
+  MatchPill,
   colors,
   EmptyState,
   Icon,
   IconButton,
-  Pill,
   Screen,
   Segmented,
   space,
@@ -57,7 +52,7 @@ export function previewOf(m: Message | undefined, hidden: string[]): string {
     return m.from === "me"
       ? `You liked their ${m.section}`
       : `Liked your ${m.section}`;
-  if (m.kind === "meetup") return `${who}Meetup: ${m.text}`;
+  if (m.kind === "meetup") return `${who}${m.text}`;
   return `${who}${m.text}`;
 }
 
@@ -78,12 +73,12 @@ export function RoomsScreen() {
 
   return (
     <Screen>
-      <TabHeader title="Rooms" subtitle="Your collabs in progress" />
+      <TabHeader title="Rooms" />
       <View style={{ paddingHorizontal: space.lg, paddingBottom: space.md }}>
         <Segmented
           options={[
-            { id: "matches", label: `Matches · ${rows.length}` },
-            { id: "requests", label: `Requests · ${requests.length}` },
+            { id: "matches", label: `Matches (${rows.length})` },
+            { id: "requests", label: `Requests (${requests.length})` },
           ]}
           value={tab}
           onChange={setTab}
@@ -120,63 +115,71 @@ function Matches({ rows }: { rows: MatchRow[] }) {
         paddingHorizontal: space.lg,
         paddingBottom: TAB_BAR_CLEARANCE,
       }}
-      renderItem={({ item, index }) => {
+      renderItem={({ item }) => {
         const creator = getCreator(item.creatorId);
         if (!creator) return null;
         return (
-          <Animated.View
-            entering={FadeInDown.delay(index * 60)
-              .springify()
-              .damping(18)}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push(`/chat/${creator.id}`)}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: space.md,
+              paddingVertical: space.md,
+              opacity: pressed ? 0.7 : 1,
+            })}
           >
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(`/chat/${creator.id}`)}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                gap: space.md,
-                paddingVertical: space.md,
-                opacity: pressed ? 0.7 : 1,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.line,
-              })}
-            >
-              <Avatar
-                name={creator.name}
-                color={roleColor(creator)}
-                size={52}
-              />
-              <View style={{ flex: 1, gap: 2 }}>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: space.sm,
-                  }}
-                >
-                  <Text
-                    variant="heading"
-                    style={{ flexShrink: 1 }}
-                    numberOfLines={1}
-                  >
-                    {creator.name}
-                  </Text>
-                  {item.yourTurn && <Pill label="Your turn" />}
-                </View>
+            <Avatar
+              name={creator.name}
+              photo={coverPhoto(creator)}
+              size={56}
+              ring={item.yourTurn ? colors.like : undefined}
+            />
+            <View style={{ flex: 1, gap: 2 }}>
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+              >
                 <Text
-                  variant="caption"
-                  color={item.yourTurn ? colors.ink : colors.inkMuted}
+                  variant="heading"
+                  style={{ flexShrink: 1 }}
                   numberOfLines={1}
                 >
-                  {previewOf(item.last, me.hiddenWords)}
+                  {creator.name}
                 </Text>
+                {creator.verificationTier >= 2 && (
+                  <Icon name="verified" size={15} color={colors.accent} />
+                )}
               </View>
+              <Text
+                variant="caption"
+                color={item.yourTurn ? colors.ink : colors.inkMuted}
+                numberOfLines={1}
+              >
+                {previewOf(item.last, me.hiddenWords)}
+              </Text>
+              {item.yourTurn && (
+                <Text variant="micro" color={colors.like}>
+                  Your turn
+                </Text>
+              )}
+            </View>
+            <View style={{ alignItems: "flex-end", gap: 6 }}>
               <Text variant="micro" color={colors.inkSubtle}>
                 {timeAgo(item.last?.at ?? item.createdAt)}
               </Text>
-            </Pressable>
-          </Animated.View>
+              {item.yourTurn && (
+                <View
+                  style={{
+                    width: 9,
+                    height: 9,
+                    borderRadius: 5,
+                    backgroundColor: colors.accent,
+                  }}
+                />
+              )}
+            </View>
+          </Pressable>
         );
       }}
     />
@@ -212,15 +215,7 @@ function Requests({ requests }: { requests: Creator[] }) {
           These creators want to work with you. Accept to start chatting.
         </Text>
       }
-      renderItem={({ item, index }) => (
-        <Animated.View
-          entering={FadeInDown.delay(index * 70)
-            .springify()
-            .damping(18)}
-        >
-          <RequestCard creator={item} />
-        </Animated.View>
-      )}
+      renderItem={({ item }) => <RequestCard creator={item} />}
     />
   );
 }
@@ -239,7 +234,7 @@ function RequestCard({ creator }: { creator: Creator }) {
         onPress={() => router.push(`/creator/${creator.id}`)}
         style={{ flexDirection: "row", alignItems: "center", gap: space.md }}
       >
-        <Avatar name={creator.name} color={roleColor(creator)} size={52} />
+        <Avatar name={creator.name} photo={coverPhoto(creator)} size={56} />
         <View style={{ flex: 1 }}>
           <View
             style={{
@@ -250,26 +245,25 @@ function RequestCard({ creator }: { creator: Creator }) {
           >
             <Text variant="heading">{creator.name}</Text>
             {creator.verificationTier >= 2 && (
-              <Icon name="verified" size={16} color={colors.like} />
+              <Icon name="verified" size={16} color={colors.accent} />
             )}
           </View>
           <Text variant="caption" color={colors.inkMuted}>
             {roleLine(creator)}
-            {score !== undefined ? ` · ${score}% match` : ""}
           </Text>
+          {score !== undefined && (
+            <View style={{ marginTop: 4 }}>
+              <MatchPill score={score} />
+            </View>
+          )}
         </View>
         <Icon name="chevronRight" size={18} color={colors.inkSubtle} />
       </Pressable>
 
       <View
         style={{
-          backgroundColor: colors.bg,
+          backgroundColor: colors.surfaceAlt,
           borderRadius: 14,
-          borderWidth: 1,
-          borderColor: colors.line,
-          borderTopColor: colors.edgeDark,
-          borderLeftWidth: 2,
-          borderLeftColor: colors.accent,
           padding: space.md,
           gap: 4,
         }}
@@ -286,7 +280,7 @@ function RequestCard({ creator }: { creator: Creator }) {
               Note hidden: it contains one of your hidden words.
             </Text>
           ) : (
-            <Text variant="quote">“{like.note}”</Text>
+            <Text variant="heading">“{like.note}”</Text>
           ))}
       </View>
 
@@ -301,7 +295,7 @@ function RequestCard({ creator }: { creator: Creator }) {
           onPress={() => declineRequest(creator.id)}
         />
         <Button
-          label="Accept and chat"
+          label="Accept and open collab"
           icon="chat"
           style={{ flex: 1 }}
           onPress={() => {
