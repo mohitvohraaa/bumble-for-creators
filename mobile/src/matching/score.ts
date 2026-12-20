@@ -36,12 +36,22 @@ export type Match = {
   remote: boolean; // only reachable because both are open to online collabs
   breakdown: Record<Signal, number>; // each 0..1
   reasons: Reason[]; // strongest first
+  /** Beyond your distance: shown only because too few people were left within it. */
+  further?: boolean;
 };
 
 export type MatchOptions = {
   /** Include creators beyond the radius when both sides are open to online work. */
   includeRemote: boolean;
+  /** When fewer than MIN_IN_REACH people are within your distance, add people further away after them. */
+  expandWhenEmpty?: boolean;
 };
+
+/** With fewer people than this within your distance, the deck adds people further away (if you allow it). */
+export const MIN_IN_REACH = 10;
+
+/** People further away are ordered in steps this big, nearest first. Never by exact distance (ADR-003). */
+const FURTHER_STEP_KM = 50;
 
 function roleSignal(me: Seeker, them: Creator): { value: number; reason: string } {
   const wanted = them.roles.find((r) => me.lookingFor.includes(r));
@@ -145,10 +155,32 @@ export function scoreCandidate(me: Seeker, them: Creator, options: MatchOptions)
   return { creator: them, score: Math.round(total * 100), band, remote, breakdown, reasons };
 }
 
-/** Rank everyone: best score first, ties broken by id so the order is stable. */
+/**
+ * Rank everyone: best score first, ties broken by id so the order is stable.
+ *
+ * Like Tinder's "show people further away if I run out": when fewer than
+ * MIN_IN_REACH people are within your distance and `expandWhenEmpty` is on,
+ * everyone else follows them, marked `further`, nearest 50 km step first.
+ */
 export function rankCandidates(me: Seeker, candidates: Creator[], options: MatchOptions): Match[] {
-  return candidates
+  const inReach = candidates
     .map((c) => scoreCandidate(me, c, options))
     .filter((m): m is Match => m !== null)
-    .sort((a, b) => b.score - a.score || a.creator.id.localeCompare(b.creator.id));
+    .sort(byScore);
+  if (!options.expandWhenEmpty || inReach.length >= MIN_IN_REACH) return inReach;
+
+  const shown = new Set(inReach.map((m) => m.creator.id));
+  const anywhere: Seeker = { ...me, radiusKm: Number.POSITIVE_INFINITY };
+  const step = (m: Match) => Math.floor(distanceKm(me.townId, m.creator.townId) / FURTHER_STEP_KM);
+  const further = candidates
+    .filter((c) => !shown.has(c.id))
+    .map((c) => scoreCandidate(anywhere, c, { includeRemote: false }))
+    .filter((m): m is Match => m !== null)
+    .map((m) => ({ ...m, further: true }))
+    .sort((a, b) => step(a) - step(b) || byScore(a, b));
+  return [...inReach, ...further];
+}
+
+function byScore(a: Match, b: Match): number {
+  return b.score - a.score || a.creator.id.localeCompare(b.creator.id);
 }

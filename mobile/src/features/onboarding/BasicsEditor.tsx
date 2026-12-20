@@ -14,7 +14,6 @@ import {
   INTENTIONS,
   LANGUAGE_IDS,
   LANGUAGES,
-  RADIUS_OPTIONS_KM,
   TERM_IDS,
   TERMS,
   type AvailabilityId,
@@ -23,7 +22,7 @@ import {
 } from '@/domain/taxonomy';
 import type { MyProfile } from '@/domain/types';
 import { describe, townName } from '@/features/creator/format';
-import { Button, Card, Chip, ChipGroup, colors, Divider, font, Icon, ListRow, PressableScale, radius, SectionLabel, Sheet, StopSlider, Text, TextField, ToggleRow, type IconName } from '@/ui';
+import { Button, Card, Chip, ChipGroup, colors, DistanceSlider, Divider, font, Icon, ListRow, PressableScale, radius, SectionLabel, Sheet, Text, TextField, ToggleRow, type IconName } from '@/ui';
 
 import { locateTown, type LocateResult } from './locate';
 import { RoleTiles } from './RoleTiles';
@@ -187,13 +186,14 @@ function popularWith(townId: string): Place[] {
 }
 
 function DistanceCard({ value, onChange }: { value: number; onChange: (km: number) => void }) {
+  const [previewKm, setPreviewKm] = useState<number | null>(null);
   return (
-    <Card tint style={{ borderRadius: radius.md + 4, paddingBottom: 14, gap: 10 }}>
+    <Card tint style={{ borderRadius: radius.md + 4, paddingBottom: 14, gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text variant="bodyStrong">How far will you travel?</Text>
-        <Text variant="title">{value} km</Text>
+        <Text variant="title">{previewKm ?? value} km</Text>
       </View>
-      <StopSlider<number> label="How far will you travel?" unit="km" stops={RADIUS_OPTIONS_KM} value={value} onChange={onChange} />
+      <DistanceSlider label="How far will you travel?" value={value} onPreview={setPreviewKm} onChange={onChange} />
     </Card>
   );
 }

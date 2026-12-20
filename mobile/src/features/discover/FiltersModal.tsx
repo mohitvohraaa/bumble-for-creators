@@ -1,5 +1,5 @@
 /**
- * Who you see in Discover, full screen: distance, what they make, and two
+ * Who you see in Discover, full screen: distance, what they make, and three
  * switches. The button counts the people left, so you know before you close.
  * Opened from Discover and from the Profile tab.
  */
@@ -7,11 +7,11 @@ import { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { RADIUS_OPTIONS_KM, ROLE_IDS, ROLES, type RoleId } from '@/domain/taxonomy';
+import { ROLE_IDS, ROLES, type RoleId } from '@/domain/taxonomy';
 import { useDiscover } from '@/state/discover';
 import { useMe, useProfile } from '@/state/profile';
 import { toggleIn } from '@/state/activity-logic';
-import { Button, Card, Chip, colors, Divider, IconButton, SectionLabel, space, StopSlider, Text, ToggleRow, type IconName } from '@/ui';
+import { Button, Card, Chip, colors, DistanceSlider, Divider, IconButton, SectionLabel, space, Text, ToggleRow, type IconName } from '@/ui';
 
 const ROLE_ICONS: Record<RoleId, IconName> = {
   host: 'mic',
@@ -32,6 +32,8 @@ export function FiltersModal({ visible, onClose }: { visible: boolean; onClose: 
   const { deck, hasMore, roles, setRoles } = useDiscover();
   const insets = useSafeAreaInsets();
   const [all, setAll] = useState(false);
+  /** The distance while you drag, before it's saved. */
+  const [previewKm, setPreviewKm] = useState<number | null>(null);
   const prefs = me.preferences;
   // The ones you want to work with first.
   const ordered = [...me.lookingFor, ...ROLE_IDS.filter((r) => !me.lookingFor.includes(r))];
@@ -51,10 +53,8 @@ export function FiltersModal({ visible, onClose }: { visible: boolean; onClose: 
         <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl }}>
           <Card tint style={{ paddingHorizontal: 22, paddingBottom: space.lg }}>
             <Text variant="bodyStrong">How far away</Text>
-            <Text variant="poster" style={{ marginBottom: space.sm }}>
-              Up to {me.radiusKm} km
-            </Text>
-            <StopSlider<number> label="How far away" unit="km" stops={RADIUS_OPTIONS_KM} value={me.radiusKm} onChange={(radiusKm) => update({ radiusKm })} />
+            <Text variant="poster">Up to {previewKm ?? me.radiusKm} km</Text>
+            <DistanceSlider label="How far away" value={me.radiusKm} onPreview={setPreviewKm} onChange={(radiusKm) => update({ radiusKm })} />
           </Card>
           <SectionLabel style={{ fontSize: 18, marginTop: 26, marginBottom: 12 }}>What they make</SectionLabel>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginBottom: 18 }}>
@@ -71,6 +71,13 @@ export function FiltersModal({ visible, onClose }: { visible: boolean; onClose: 
             value={prefs.includeOnline && me.openToOnline}
             // Both have to be open to it, so turning this on opens you up too.
             onChange={(v) => update({ preferences: { ...prefs, includeOnline: v }, ...(v && { openToOnline: true }) })}
+          />
+          <Divider />
+          <ToggleRow
+            label="Show people further away if I run out"
+            hint="When nobody new is left within your distance."
+            value={prefs.expandWhenEmpty !== false}
+            onChange={(v) => update({ preferences: { ...prefs, expandWhenEmpty: v } })}
           />
           <Divider />
         </ScrollView>

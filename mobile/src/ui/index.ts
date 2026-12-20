@@ -1,4 +1,5 @@
 /** The design system. Import UI building blocks from '@/ui'. */
+export * from './distance-slider';
 export * from './icon';
 export * from './logo';
 export * from './primitives';
