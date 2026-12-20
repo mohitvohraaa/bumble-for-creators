@@ -26,13 +26,16 @@ export const WEIGHTS = {
 
 export type Signal = keyof typeof WEIGHTS;
 
+/** One line of “Why you two fit”. The signal decides its icon. */
+export type Reason = { signal: Signal; text: string };
+
 export type Match = {
   creator: Creator;
   score: number; // 0..100
   band: DistanceBand;
   remote: boolean; // only reachable because both are open to online collabs
   breakdown: Record<Signal, number>; // each 0..1
-  reasons: string[]; // strongest first
+  reasons: Reason[]; // strongest first
 };
 
 export type MatchOptions = {
@@ -43,10 +46,10 @@ export type MatchOptions = {
 function roleSignal(me: Seeker, them: Creator): { value: number; reason: string } {
   const wanted = them.roles.find((r) => me.lookingFor.includes(r));
   if (wanted) {
-    return { value: 1, reason: `${ROLES[wanted].label}: a role you're looking for` };
+    return { value: 1, reason: `${ROLES[wanted].does}, which you need` };
   }
   let best = 0;
-  let bestPair: [RoleId, RoleId] = [me.roles[0], them.roles[0]];
+  let bestPair: [RoleId, RoleId] = [me.roles[0]!, them.roles[0]!];
   for (const mine of me.roles) {
     for (const theirs of them.roles) {
       const s = complementStrength(mine, theirs);
@@ -59,8 +62,8 @@ function roleSignal(me: Seeker, them: Creator): { value: number; reason: string 
   const [mine, theirs] = bestPair;
   const reason =
     mine === theirs
-      ? `Fellow ${ROLES[theirs].short.toLowerCase()}: peer collab`
-      : `${ROLES[theirs].short} pairs well with ${ROLES[mine].short.toLowerCase()}`;
+      ? `Also works in ${ROLES[theirs].craft.toLowerCase()}`
+      : `${ROLES[theirs].craft} goes well with ${ROLES[mine].craft.toLowerCase()}`;
   return { value: best, reason };
 }
 
@@ -68,13 +71,13 @@ function languageSignal(me: Seeker, them: Creator): { value: number; reason?: st
   const shared = me.languages.filter((l) => them.languages.includes(l));
   if (shared.length === 0) return { value: 0 };
   const value = 0.6 + 0.4 * (shared.length / me.languages.length);
-  return { value, reason: `Both speak ${shared.map((l) => LANGUAGES[l].english).join(', ')}` };
+  return { value, reason: `Both speak ${shared.map((l) => LANGUAGES[l].english).join(' and ')}` };
 }
 
 function termsSignal(me: Seeker, them: Creator): { value: number; reason?: string } {
   const shared = me.terms.filter((t) => them.terms.includes(t));
   if (shared.length === 0) return { value: 0 };
-  return { value: 1, reason: `Open to ${shared.map((t) => TERMS[t].label.toLowerCase()).join(' / ')}` };
+  return { value: 1, reason: `Both fine with ${shared.map((t) => TERMS[t].label.toLowerCase()).join(' and ')}` };
 }
 
 /**
@@ -90,8 +93,8 @@ function reliabilitySignal(them: Creator): { value: number; reason?: string } {
   if (them.completedCollabs === 0) value = Math.max(value, NEWCOMER_FLOOR);
   const reason =
     them.completedCollabs > 0
-      ? `${them.completedCollabs} collab${them.completedCollabs === 1 ? '' : 's'} completed`
-      : 'New here: be their first collab';
+      ? `${them.completedCollabs} collab${them.completedCollabs === 1 ? '' : 's'} done on Velora`
+      : 'New here, you could be their first collab';
   return { value, reason };
 }
 
@@ -120,24 +123,24 @@ export function scoreCandidate(me: Seeker, them: Creator, options: MatchOptions)
 
   const place = getPlace(them.townId);
   const distanceReason = remote
-    ? `Open to online collabs, based in ${place.name}`
+    ? `Works online, based in ${place.name}`
     : band.id === 'same-town'
-      ? `Same town: ${place.name}`
-      : `${band.label}, in ${place.name}`;
+      ? `Also in ${place.name}`
+      : `${band.label} away, in ${place.name}`;
 
   // Reasons ordered by how much each signal contributed to the score.
   const reasons = (
     [
-      [WEIGHTS.role * breakdown.role, role.reason],
-      [WEIGHTS.distance * breakdown.distance, distanceReason],
-      [WEIGHTS.language * breakdown.language, language.reason],
-      [WEIGHTS.terms * breakdown.terms, terms.reason],
-      [WEIGHTS.reliability * breakdown.reliability, reliability.reason],
-    ] as [number, string | undefined][]
+      ['role', role.reason],
+      ['distance', distanceReason],
+      ['language', language.reason],
+      ['terms', terms.reason],
+      ['reliability', reliability.reason],
+    ] as [Signal, string | undefined][]
   )
-    .filter((entry): entry is [number, string] => Boolean(entry[1]))
-    .sort((a, b) => b[0] - a[0])
-    .map(([, reason]) => reason);
+    .filter((entry): entry is [Signal, string] => Boolean(entry[1]))
+    .sort(([a], [b]) => WEIGHTS[b] * breakdown[b] - WEIGHTS[a] * breakdown[a])
+    .map(([signal, text]) => ({ signal, text }));
 
   return { creator: them, score: Math.round(total * 100), band, remote, breakdown, reasons };
 }

@@ -1,63 +1,119 @@
 /**
- * Icons: SF Symbols on iOS, Material Symbols on Android and web.
+ * Icons from Lucide (lucide.dev), the same on every phone.
  * Screens ask for an icon by our own name ("heart"); add new ones here.
  */
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import type { ColorValue } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import ArrowLeft from 'lucide-react-native/icons/arrow-left';
+import BadgeCheck from 'lucide-react-native/icons/badge-check';
+import BookOpen from 'lucide-react-native/icons/book-open';
+import Briefcase from 'lucide-react-native/icons/briefcase';
+import Calendar from 'lucide-react-native/icons/calendar';
+import Camera from 'lucide-react-native/icons/camera';
+import Check from 'lucide-react-native/icons/check';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import CircleUserRound from 'lucide-react-native/icons/circle-user-round';
+import Clapperboard from 'lucide-react-native/icons/clapperboard';
+import Clock from 'lucide-react-native/icons/clock';
+import Dumbbell from 'lucide-react-native/icons/dumbbell';
+import Eye from 'lucide-react-native/icons/eye';
+import EyeOff from 'lucide-react-native/icons/eye-off';
+import Flag from 'lucide-react-native/icons/flag';
+import Globe from 'lucide-react-native/icons/globe';
+import Handshake from 'lucide-react-native/icons/handshake';
+import Heart from 'lucide-react-native/icons/heart';
+import IndianRupee from 'lucide-react-native/icons/indian-rupee';
+import Info from 'lucide-react-native/icons/info';
+import Languages from 'lucide-react-native/icons/languages';
+import MapPin from 'lucide-react-native/icons/map-pin';
+import MessageCircle from 'lucide-react-native/icons/message-circle';
+import Mic from 'lucide-react-native/icons/mic';
+import Moon from 'lucide-react-native/icons/moon';
+import Music from 'lucide-react-native/icons/music';
+import Pause from 'lucide-react-native/icons/pause';
+import Pencil from 'lucide-react-native/icons/pencil';
+import Play from 'lucide-react-native/icons/play';
+import Plus from 'lucide-react-native/icons/plus';
+import Repeat from 'lucide-react-native/icons/repeat';
+import RotateCcw from 'lucide-react-native/icons/rotate-ccw';
+import Scissors from 'lucide-react-native/icons/scissors';
+import Search from 'lucide-react-native/icons/search';
+import Send from 'lucide-react-native/icons/send';
+import Settings from 'lucide-react-native/icons/settings';
+import ShieldCheck from 'lucide-react-native/icons/shield-check';
+import Shirt from 'lucide-react-native/icons/shirt';
+import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
+import Sparkles from 'lucide-react-native/icons/sparkles';
+import Square from 'lucide-react-native/icons/square';
+import Star from 'lucide-react-native/icons/star';
+import Sun from 'lucide-react-native/icons/sun';
+import Trash from 'lucide-react-native/icons/trash-2';
+import Undo from 'lucide-react-native/icons/undo-2';
+import Users from 'lucide-react-native/icons/users';
+import Utensils from 'lucide-react-native/icons/utensils';
+import Video from 'lucide-react-native/icons/video';
+import X from 'lucide-react-native/icons/x';
+
+import { colors } from './theme';
 
 const ICONS = {
-  discover: { ios: 'safari', android: 'explore', web: 'explore' },
-  posts: { ios: 'megaphone', android: 'campaign', web: 'campaign' },
-  rooms: { ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' },
-  profile: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' },
-  back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
-  chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
-  verified: { ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' },
-  shield: { ios: 'checkmark.shield', android: 'verified_user', web: 'verified_user' },
-  location: { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' },
-  check: { ios: 'checkmark', android: 'check', web: 'check' },
-  close: { ios: 'xmark', android: 'close', web: 'close' },
-  heart: { ios: 'heart.fill', android: 'favorite', web: 'favorite' },
-  globe: { ios: 'globe', android: 'public', web: 'public' },
-  sparkle: { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' },
-  send: { ios: 'paperplane.fill', android: 'send', web: 'send' },
-  bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
-  mic: { ios: 'mic.fill', android: 'mic', web: 'mic' },
-  play: { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' },
-  pause: { ios: 'pause.fill', android: 'pause', web: 'pause' },
-  stop: { ios: 'stop.fill', android: 'stop', web: 'stop' },
-  camera: { ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' },
-  plus: { ios: 'plus', android: 'add', web: 'add' },
-  calendar: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
-  clock: { ios: 'clock', android: 'schedule', web: 'schedule' },
-  people: { ios: 'person.2', android: 'group', web: 'group' },
-  eyeOff: { ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' },
-  filter: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' },
-  refresh: { ios: 'arrow.counterclockwise', android: 'refresh', web: 'refresh' },
-  phone: { ios: 'phone', android: 'call', web: 'call' },
-  link: { ios: 'link', android: 'link', web: 'link' },
-  flag: { ios: 'flag', android: 'flag', web: 'flag' },
-  language: { ios: 'character.bubble', android: 'translate', web: 'translate' },
-  rupee: { ios: 'indianrupeesign', android: 'currency_rupee', web: 'currency_rupee' },
-  star: { ios: 'star.fill', android: 'star', web: 'star' },
-  volumeOff: { ios: 'speaker.slash.fill', android: 'volume_off', web: 'volume_off' },
-  volumeOn: { ios: 'speaker.wave.2.fill', android: 'volume_up', web: 'volume_up' },
-  chat: { ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' },
-  quote: { ios: 'quote.opening', android: 'format_quote', web: 'format_quote' },
-  trash: { ios: 'trash', android: 'delete', web: 'delete' },
-  info: { ios: 'info.circle', android: 'info', web: 'info' },
-  grid: { ios: 'square.grid.2x2', android: 'grid_view', web: 'grid_view' },
-  near: { ios: 'location.fill', android: 'near_me', web: 'near_me' },
-  connect: { ios: 'person.badge.plus', android: 'person_add', web: 'person_add' },
-  undo: { ios: 'arrow.uturn.backward', android: 'undo', web: 'undo' },
-  briefcase: { ios: 'briefcase', android: 'work', web: 'work' },
-  checklist: { ios: 'checklist', android: 'checklist', web: 'checklist' },
-  circle: { ios: 'circle', android: 'radio_button_unchecked', web: 'radio_button_unchecked' },
-  checkCircle: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' },
-} as const satisfies Record<string, Extract<SymbolViewProps['name'], object>>;
+  back: ArrowLeft,
+  board: Clapperboard,
+  briefcase: Briefcase,
+  calendar: Calendar,
+  camera: Camera,
+  chat: MessageCircle,
+  check: Check,
+  chevronRight: ChevronRight,
+  clock: Clock,
+  close: X,
+  connect: Handshake,
+  dance: Sparkles,
+  dumbbell: Dumbbell,
+  edit: Scissors,
+  eye: Eye,
+  eyeOff: EyeOff,
+  filter: SlidersHorizontal,
+  flag: Flag,
+  food: Utensils,
+  globe: Globe,
+  heart: Heart,
+  info: Info,
+  language: Languages,
+  location: MapPin,
+  mic: Mic,
+  moon: Moon,
+  music: Music,
+  pause: Pause,
+  pencil: Pencil,
+  people: Users,
+  play: Play,
+  plus: Plus,
+  profile: CircleUserRound,
+  refresh: RotateCcw,
+  repeat: Repeat,
+  rupee: IndianRupee,
+  search: Search,
+  send: Send,
+  settings: Settings,
+  shield: ShieldCheck,
+  shirt: Shirt,
+  star: Star,
+  stop: Square,
+  sun: Sun,
+  teach: BookOpen,
+  trash: Trash,
+  undo: Undo,
+  video: Video,
+} as const satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
 
-export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color: ColorValue }) {
-  return <SymbolView name={ICONS[name]} size={size} tintColor={color} />;
+export function Icon({ name, size = 22, color, filled }: { name: IconName; size?: number; color: string; filled?: boolean }) {
+  const Glyph = ICONS[name];
+  return <Glyph size={size} color={color} fill={filled ? color : 'none'} strokeWidth={2} />;
+}
+
+/** Blue tick next to the name of someone whose account or selfie was checked. */
+export function VerifiedBadge({ size = 20 }: { size?: number }) {
+  return <BadgeCheck size={size} color={colors.onAccent} fill={colors.verified} strokeWidth={1.6} accessibilityLabel="Verified" />;
 }

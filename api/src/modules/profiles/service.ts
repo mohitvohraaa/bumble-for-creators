@@ -7,6 +7,7 @@ import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.ts';
 import { profiles, users } from '../../db/schema.ts';
 import { ApiError, notFound } from '../../http/errors.ts';
+import { keepOnly } from '../photos/service.ts';
 import type { ProfileInput } from './validation.ts';
 
 type ProfileRow = typeof profiles.$inferSelect;
@@ -44,6 +45,7 @@ export async function putProfile(db: Db, userId: string, input: ProfileInput, no
       .set({ adultConfirmedAt: sql`coalesce(${users.adultConfirmedAt}, ${now})` })
       .where(eq(users.id, userId))
       .returning({ phone: users.phoneE164 });
+    if (input.photos) await keepOnly(tx, userId, input.photos);
     const values = { headline: null, bio: '', ...input, updatedAt: now };
     const [row] = await tx
       .insert(profiles)
@@ -62,13 +64,16 @@ export async function putProfile(db: Db, userId: string, input: ProfileInput, no
 }
 
 export async function patchProfile(db: Db, userId: string, patch: Partial<ProfileInput>, now: Date) {
-  const [row] = await db
-    .update(profiles)
-    .set({ ...patch, updatedAt: now })
-    .where(eq(profiles.userId, userId))
-    .returning();
-  if (!row) throw new ApiError(404, 'profile_missing', 'Create the profile first (PUT)');
-  return toDto(row);
+  return db.transaction(async (tx) => {
+    if (patch.photos) await keepOnly(tx, userId, patch.photos);
+    const [row] = await tx
+      .update(profiles)
+      .set({ ...patch, updatedAt: now })
+      .where(eq(profiles.userId, userId))
+      .returning();
+    if (!row) throw new ApiError(404, 'profile_missing', 'Create the profile first (PUT)');
+    return toDto(row);
+  });
 }
 
 /** Permanent: removes the user, profile and sessions (cascade). App-store and DPDP requirement. */

@@ -2,13 +2,14 @@
 
 The Android + iOS app, built with **Expo (SDK 58) + React Native + TypeScript**.
 
-**Status: clickable prototype on sample data.** There is no backend and no login yet; everything is saved on the device.
+**Status:** sign-in, profiles, Discover, requests and matches run on the API in [`../api`](../api/README.md), which must be running. Board and chat messages are still on the device only.
 
 ## What works
 
 | Area | What you can do | Pattern borrowed from |
 |---|---|---|
-| **Onboarding** | 7 steps: name and roles, basics as a list, who you want to work with, skills and credits, two prompts, a voice prompt, a selfie | Hinge, Bumble, Vampr |
+| **Sign in** | Welcome screen, then Google or phone number and a 6-digit code | Bumble |
+| **Onboarding** | 7 steps, one question each: name and birthday (18+ only), what you make, who you want to work with, town, languages, how you work, one prompt. Skills, past work, voice prompt and selfie are on the Profile tab | Bumble BFF, Hinge |
 | **Discover** | Photo-first cards with a headline ribbon, ordered by the matching engine. Swipe or tap Connect / Skip (with Connect and Skip stamps), Undo the last skip. Scroll inside a card; heart any photo or prompt and add a note. Filter chips: all, nearby, or a role you want | Inthecircle, Vampr, Tinder, Bumble, Hinge |
 | **Matches** | If they already liked you, a match screen opens the collab space. The bell shows people who want to work with you | Bumble, Vampr, Inthecircle |
 | **Rooms** | Matches list with "Your turn"; requests inbox; each chat is a collab space with a 3-step plan (say hi, agree on the idea, pick a public place) above like cards and meetup proposals | Inthecircle, Vampr, Hinge, Bumble |
@@ -18,10 +19,10 @@ The Android + iOS app, built with **Expo (SDK 58) + React Native + TypeScript**.
 Look: copied from the real app screenshots you picked, mostly Inthecircle: black background, full photos with a dark fade, a purple accent for your actions and green for matches, heavy system type, a floating tab bar.
 
 ### Not real yet
-- **Sample data.** 20 fictional creators, posts and events. Photos are free Unsplash pictures (unsplash.com/license) standing in for uploads; the people in them are not these creators. Reels are small public test clips, not anyone's work.
+- **Sample data.** The Board's posts and events are made up. So are the 60 creators that `npm run db:seed` (in `../api`) adds to your local database. Photos are free Unsplash pictures (unsplash.com/license) standing in for uploads; the people in them are not these creators. Reels are small public test clips, not anyone's work.
 - **Selfie.** The photo is stored on the phone and marked "pending". There is no liveness or face check yet; that needs the backend and a vendor.
 - **Voice prompt.** Recorded and stored on the phone only.
-- **Likes you send** only become a match with sample creators who already "liked you". Nobody replies to chats.
+- **Chat messages** stay on your phone; the other person doesn't get them yet.
 
 ## Run it on your phone with Expo Go (no Android Studio or Xcode needed)
 
@@ -87,7 +88,7 @@ src/
 │   ├── chat/[id].tsx       a chat
 │   └── onboarding.tsx
 ├── features/               one folder per area of the app
-│   ├── discover/           SwipeDeck (gestures only), CreatorSwipeCard, LikeSheet, useDeck
+│   ├── discover/           SwipeDeck (gestures only), CreatorSwipeCard, LikeSheet
 │   ├── creator/            profile sections, media (reel, voice), detail screen, format helpers
 │   ├── onboarding/         steps, BasicsEditor, VoiceRecorder, SelfieCapture
 │   ├── rooms/              matches, requests, chat
@@ -96,11 +97,12 @@ src/
 ├── ui/                     design system: theme tokens, Text, Button, Chip, Sheet, Icon…
 ├── state/                  app state
 │   ├── activity-logic.ts   swipe / match / chat rules: pure functions + tests
-│   ├── activity.tsx        React wrapper that saves them on the device
+│   ├── activity.tsx        React wrapper: saves them on the device, sends swipes to the API
+│   ├── discover.tsx        deck, requests and matches from the API
 │   └── profile.tsx         "who am I"
 ├── matching/               the matching engine (pure TypeScript) + tests
 ├── domain/                 vocabularies (roles, skills, prompts…), places, hubs, types
-└── data/                   sample creators, posts, events, chats
+└── data/                   sample creators, posts, events
 ```
 
 ## How to work on it
@@ -114,7 +116,7 @@ src/
 | Add an icon | the `ICONS` map in `src/ui/icon.tsx` |
 | Change what a profile shows | `src/features/creator/sections.tsx` (cards and full profiles both use it) |
 | Change how swiping feels | `src/features/discover/SwipeDeck.tsx` |
-| Change who appears in Discover, or the order | `src/matching/score.ts` (order), `src/features/discover/useDeck.ts` (filters) |
+| Change who appears in Discover, or the order | `src/matching/score.ts` (order), `../api/src/modules/discover/service.ts` (who) |
 | Change match / chat rules | `src/state/activity-logic.ts`, then add a test next to it |
 | Add or reorder an onboarding step | the `STEPS` list at the bottom of `OnboardingScreen.tsx` |
 | Add a role, skill, prompt or language | `src/domain/taxonomy.ts` |

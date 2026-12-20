@@ -1,55 +1,55 @@
 /**
- * Onboarding: build your creator card in seven short steps.
+ * Onboarding: one question per screen, then straight to Discover. Skills, past
+ * work, the voice prompt and the selfie come later, on the Profile tab.
  *
  * To add, remove or reorder a step, edit the STEPS list at the bottom of
- * this file. Each step is { title, hint, isValid, optional, Body }.
+ * this file. Each step is { title, hint, isValid, Body, next }.
  */
-import { useState, type ComponentType } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useRef, useState, type ComponentType } from 'react';
+import { View, type TextInputInstance } from 'react-native';
 
 import { errorMessage } from '@/api/messages';
-import { PROMPT_IDS, PROMPTS, ROLE_IDS, ROLES, SKILL_IDS, SKILLS, type PromptId } from '@/domain/taxonomy';
 import type { MyProfile } from '@/domain/types';
 import { suggestPartnerRoles } from '@/matching/complements';
 import { useProfile } from '@/state/profile';
-import { Button, Chip, ChipGroup, colors, Icon, IconButton, radius, Screen, SectionLabel, Sheet, space, Text, TextField } from '@/ui';
+import { useSession } from '@/state/session';
+import { Button, Card, colors, Icon, QuestionScreen, SectionLabel, space, Text, TextField } from '@/ui';
 
-import { BasicsEditor } from './BasicsEditor';
-import { SelfieCapture } from './SelfieCapture';
-import { VoiceRecorder } from './VoiceRecorder';
+import { ageFrom, MIN_AGE, type Birthday } from './age';
+import { AvailabilityField, IntentionField, LanguagesField, TermsField, TownField } from './BasicsEditor';
+import { PromptCardEditor, toggle } from './editors';
+import { MIN_PHOTOS, PhotoGrid } from './PhotoGrid';
+import { RoleTiles } from './RoleTiles';
 
-type Draft = MyProfile;
+/** The birthday stays on this phone: it only decides whether you may continue. */
+type Draft = MyProfile & { birthday: Birthday };
 type StepProps = { draft: Draft; set: (patch: Partial<Draft>) => void };
-type Step = { title: string; hint: string; isValid: (d: Draft) => boolean; optional?: boolean; Body: ComponentType<StepProps> };
+type Step = { title: string; hint?: string; isValid: (d: Draft) => boolean; Body: ComponentType<StepProps>; next?: (d: Draft) => string };
 
+/** Empty on purpose: nobody should see an answer you didn't give. */
 const EMPTY: Draft = {
   name: '',
+  birthday: { day: '', month: '', year: '' },
+  photos: [],
   roles: [],
   lookingFor: [],
-  townId: 'indore',
+  townId: '',
   radiusKm: 25,
-  languages: ['hi'],
-  terms: ['barter'],
+  languages: [],
+  terms: [],
   openToOnline: false,
   intention: 'oneOff',
-  availability: ['weekends'],
+  availability: [],
   skills: [],
   credits: [],
-  prompts: [
-    { promptId: 'dreamCollab', answer: '' },
-    { promptId: 'lookingFor', answer: '' },
-  ],
+  prompts: [{ promptId: 'dreamCollab', answer: '' }],
   preferences: { verifiedOnly: false, includeOnline: false },
   hiddenWords: [],
 };
 
-function toggle<T>(list: T[], id: T, max = Infinity): T[] {
-  if (list.includes(id)) return list.filter((x) => x !== id);
-  return list.length < max ? [...list, id] : list;
-}
-
 export function OnboardingScreen() {
   const { save } = useProfile();
+  const { signOut } = useSession();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [index, setIndex] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -72,204 +72,123 @@ export function OnboardingScreen() {
   };
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm }}>
-          {index > 0 ? <IconButton icon="back" label="Back" size={40} onPress={() => setIndex(index - 1)} /> : <View style={{ width: 40 }} />}
-          <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
-            {STEPS.map((s, i) => (
-              <View key={s.title} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= index ? colors.accent : colors.surfaceRaised }} />
-            ))}
-          </View>
-          <Text variant="caption" color={colors.inkMuted}>
-            {index + 1}/{STEPS.length}
-          </Text>
-        </View>
-
-        <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.xl }} keyboardShouldPersistTaps="handled">
-          <View style={{ gap: space.sm }}>
-            <Text variant="display">{step.title}</Text>
-            <Text color={colors.inkMuted}>{step.hint}</Text>
-          </View>
-          <step.Body draft={draft} set={set} />
-        </ScrollView>
-
-        <View style={{ paddingHorizontal: space.xl, paddingVertical: space.md, gap: space.sm }}>
-          {error && (
-            <Text variant="caption" color={colors.pass} accessibilityLiveRegion="polite">
-              {error}
-            </Text>
-          )}
-          <Button label={saving ? 'Saving…' : last ? 'Start discovering' : 'Continue'} disabled={!step.isValid(draft) || saving} onPress={next} />
-          {step.optional && !last && <Button label="Skip for now" variant="ghost" onPress={() => setIndex(index + 1)} />}
-          {step.optional && last && !draft.selfie && <Button label="Skip and finish" variant="ghost" disabled={saving} onPress={next} />}
-        </View>
-      </KeyboardAvoidingView>
-    </Screen>
+    <QuestionScreen
+      key={index} // start each question at the top
+      progress={(index + 3) / (STEPS.length + 3)} // carries on from the number and the code
+      title={step.title}
+      hint={step.hint}
+      onBack={index > 0 ? () => setIndex(index - 1) : null}
+      onClose={{ label: 'Sign out', onPress: signOut }}
+      error={error}
+      footer={<Button label={saving ? 'Saving…' : (step.next?.(draft) ?? 'Next')} disabled={!step.isValid(draft) || saving} onPress={next} />}>
+      <step.Body draft={draft} set={set} />
+    </QuestionScreen>
   );
 }
 
 // ---------- Steps ----------
 
-function NameAndRoles({ draft, set }: StepProps) {
+function NameAndBirthday({ draft, set }: StepProps) {
+  const { deleteAccount } = useSession();
+  const [error, setError] = useState<string | null>(null);
+  const month = useRef<TextInputInstance>(null);
+  const year = useRef<TextInputInstance>(null);
+  const { birthday } = draft;
+  const age = ageFrom(birthday, new Date());
+  const tooYoung = age !== null && age < MIN_AGE;
+  const put = (part: keyof Birthday, text: string) => set({ birthday: { ...birthday, [part]: text.replace(/\D/g, '') } });
   return (
     <>
-      <TextField label="Your name" placeholder="As creators know you" value={draft.name} onChangeText={(name) => set({ name })} autoCapitalize="words" maxLength={40} />
-      <ChipGroup label="What do you do? (up to 3)">
-        {ROLE_IDS.map((id) => (
-          <Chip key={id} label={ROLES[id].label} selected={draft.roles.includes(id)} onPress={() => set({ roles: toggle(draft.roles, id, 3) })} />
-        ))}
-      </ChipGroup>
+      <TextField big label="First name" value={draft.name} onChangeText={(name) => set({ name })} autoCapitalize="words" autoComplete="given-name" maxLength={40} autoFocus />
+      <View style={{ gap: space.sm }}>
+        <SectionLabel>Birthday</SectionLabel>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <TextField big accessibilityLabel="Day" placeholder="DD" value={birthday.day} onChangeText={(t) => { put('day', t); if (t.length === 2) month.current?.focus(); }} keyboardType="number-pad" maxLength={2} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <TextField big ref={month} accessibilityLabel="Month" placeholder="MM" value={birthday.month} onChangeText={(t) => { put('month', t); if (t.length === 2) year.current?.focus(); }} keyboardType="number-pad" maxLength={2} />
+          </View>
+          <View style={{ flex: 1.4 }}>
+            <TextField big ref={year} accessibilityLabel="Year" placeholder="YYYY" value={birthday.year} onChangeText={(t) => put('year', t)} keyboardType="number-pad" maxLength={4} />
+          </View>
+        </View>
+        {birthday.year.length === 4 && birthday.day && birthday.month && age === null ? (
+          <Text color={colors.danger}>That date doesn’t exist. Check the day and month.</Text>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs }}>
+            <Icon name="shield" color={colors.inkMuted} />
+            <Text color={colors.inkMuted} style={{ flex: 1, fontSize: 16 }}>
+              Only used to check you’re 18. It isn’t saved.
+            </Text>
+          </View>
+        )}
+      </View>
+      {tooYoung && (
+        <View accessibilityLiveRegion="polite">
+          <Card tint style={{ gap: space.md }}>
+            <Text variant="heading">Velora is for people 18 and older</Text>
+            <Text>If you typed the wrong date, change it above. Otherwise, please remove your account and come back when you’re 18.</Text>
+            <Button label="Remove my account" variant="white" small onPress={() => deleteAccount().catch((err) => setError(errorMessage(err)))} />
+            {error && <Text color={colors.danger}>{error}</Text>}
+          </Card>
+        </View>
+      )}
     </>
   );
 }
 
-function Basics({ draft, set }: StepProps) {
+function Photos({ draft, set }: StepProps) {
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, paddingHorizontal: space.lg }}>
-      <BasicsEditor value={draft} onChange={set} />
-    </View>
+    <>
+      <PhotoGrid photos={draft.photos} onChange={(photos) => set({ photos })} />
+      <Card tint style={{ flexDirection: 'row', gap: space.md, padding: space.lg }}>
+        <Icon name="camera" color={colors.ink} />
+        <Text style={{ flex: 1 }}>Add one photo of you at work. It tells people more than a selfie.</Text>
+      </Card>
+    </>
   );
+}
+
+function Roles({ draft, set }: StepProps) {
+  return <RoleTiles selected={draft.roles} onToggle={(id) => set({ roles: toggle(draft.roles, id, 3) })} />;
 }
 
 function LookingFor({ draft, set }: StepProps) {
-  const suggested = suggestPartnerRoles(draft.roles);
-  const others = ROLE_IDS.filter((r) => !suggested.includes(r));
-  const chip = (id: (typeof ROLE_IDS)[number]) => (
-    <Chip key={id} label={ROLES[id].label} selected={draft.lookingFor.includes(id)} onPress={() => set({ lookingFor: toggle(draft.lookingFor, id) })} />
-  );
+  return <RoleTiles fits={suggestPartnerRoles(draft.roles)} selected={draft.lookingFor} onToggle={(id) => set({ lookingFor: toggle(draft.lookingFor, id) })} />;
+}
+
+function Town({ draft, set }: StepProps) {
+  return <TownField value={draft} onChange={set} />;
+}
+
+function Languages({ draft, set }: StepProps) {
+  return <LanguagesField value={draft} onChange={set} />;
+}
+
+function HowYouWork({ draft, set }: StepProps) {
   return (
     <>
-      {suggested.length > 0 && <ChipGroup label="Pairs well with what you do">{suggested.map(chip)}</ChipGroup>}
-      <ChipGroup label="Everyone else">{others.map(chip)}</ChipGroup>
+      <IntentionField value={draft} onChange={set} label="I’m here for" />
+      <TermsField value={draft} onChange={set} label="I work for" />
+      <AvailabilityField value={draft} onChange={set} label="I’m free on" />
     </>
   );
 }
 
-function SkillsAndCredits({ draft, set }: StepProps) {
-  const [title, setTitle] = useState('');
-  const [detail, setDetail] = useState('');
-  const add = () => {
-    set({ credits: [...draft.credits, { title: title.trim(), detail: detail.trim() }] });
-    setTitle('');
-    setDetail('');
-  };
-  return (
-    <>
-      <ChipGroup label="Skills and tools">
-        {SKILL_IDS.map((id) => (
-          <Chip key={id} label={SKILLS[id].label} small selected={draft.skills.includes(id)} onPress={() => set({ skills: toggle(draft.skills, id) })} />
-        ))}
-      </ChipGroup>
-      <View style={{ gap: space.md }}>
-        <SectionLabel>Credits: work you’ve done (up to 3)</SectionLabel>
-        {draft.credits.map((c, i) => (
-          <View key={`${c.title}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md }}>
-            <Icon name="star" size={16} color={colors.accent} />
-            <View style={{ flex: 1 }}>
-              <Text variant="bodyStrong">{c.title}</Text>
-              {c.detail ? (
-                <Text variant="caption" color={colors.inkMuted}>
-                  {c.detail}
-                </Text>
-              ) : null}
-            </View>
-            <IconButton icon="trash" label={`Remove ${c.title}`} size={36} onPress={() => set({ credits: draft.credits.filter((_, j) => j !== i) })} />
-          </View>
-        ))}
-        {draft.credits.length < 3 && (
-          <>
-            <TextField placeholder="Title, e.g. “Sarafa food walk series”" value={title} onChangeText={setTitle} maxLength={60} />
-            <TextField placeholder="Your part, e.g. “Editor, 12 reels”" value={detail} onChangeText={setDetail} maxLength={60} />
-            <Button label="Add credit" variant="secondary" icon="plus" disabled={!title.trim()} onPress={add} />
-          </>
-        )}
-      </View>
-    </>
-  );
+function Prompt({ draft, set }: StepProps) {
+  return <PromptCardEditor value={draft.prompts[0]} onChange={(prompt) => set({ prompts: [prompt] })} />;
 }
 
-function PromptPicker({ value, exclude, onPick }: { value: PromptId; exclude: PromptId[]; onPick: (id: PromptId) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Text variant="heading" style={{ flex: 1 }}>
-          {PROMPTS[value].label}
-        </Text>
-        <Text variant="caption" color={colors.accent}>
-          Change
-        </Text>
-      </Pressable>
-      <Sheet visible={open} onClose={() => setOpen(false)} title="Pick a prompt">
-        {PROMPT_IDS.filter((id) => id === value || !exclude.includes(id)).map((id) => (
-          <Pressable
-            key={id}
-            accessibilityRole="button"
-            onPress={() => {
-              onPick(id);
-              setOpen(false);
-            }}
-            style={{ paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-            <Text variant="bodyStrong" color={id === value ? colors.accent : colors.ink}>
-              {PROMPTS[id].label}
-            </Text>
-          </Pressable>
-        ))}
-      </Sheet>
-    </>
-  );
-}
-
-function Prompts({ draft, set }: StepProps) {
-  const used = draft.prompts.map((p) => p.promptId);
-  const change = (i: number, patch: Partial<Draft['prompts'][number]>) => set({ prompts: draft.prompts.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
-  return (
-    <>
-      {draft.prompts.map((p, i) => (
-        <View key={i} style={{ gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg }}>
-          <PromptPicker value={p.promptId} exclude={used} onPick={(promptId) => change(i, { promptId })} />
-          <TextField placeholder="Your answer" value={p.answer} onChangeText={(answer) => change(i, { answer })} multiline maxLength={150} />
-        </View>
-      ))}
-    </>
-  );
-}
-
-function Voice({ draft, set }: StepProps) {
-  const [promptId, setPromptId] = useState<PromptId>(draft.voice?.promptId ?? 'pitch');
-  const pick = (id: PromptId) => {
-    setPromptId(id);
-    if (draft.voice) set({ voice: { ...draft.voice, promptId: id } });
-  };
-  return (
-    <View style={{ gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg }}>
-      <PromptPicker value={promptId} exclude={[]} onPick={pick} />
-      <VoiceRecorder value={draft.voice} onChange={(clip) => set({ voice: clip ? { ...clip, promptId } : undefined })} />
-    </View>
-  );
-}
-
-function Selfie({ draft, set }: StepProps) {
-  return (
-    <View style={{ gap: space.lg }}>
-      <SelfieCapture value={draft.selfie} onChange={(s) => set({ selfie: s ? { uri: s.uri, status: 'pending' } : undefined })} />
-      <View style={{ flexDirection: 'row', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md }}>
-        <Icon name="shield" size={18} color={colors.inkMuted} />
-        <Text variant="caption" color={colors.inkMuted} style={{ flex: 1 }}>
-          Used only to confirm you’re real. It’s never shown on your profile.
-        </Text>
-      </View>
-    </View>
-  );
-}
+const picked = (n: number) => (n ? `Next (${n} picked)` : 'Next');
 
 const STEPS: Step[] = [
-  { title: 'Who are you?', hint: 'Your name and what you create.', isValid: (d) => d.name.trim().length > 1 && d.roles.length > 0, Body: NameAndRoles },
-  { title: 'The basics', hint: 'Tap a row to change it. Others see a distance band, never your exact location.', isValid: () => true, Body: Basics },
-  { title: 'Who do you want to work with?', hint: 'Pick every role you’d team up with.', isValid: (d) => d.lookingFor.length > 0, Body: LookingFor },
-  { title: 'Your work', hint: 'Skills and past work help people trust you. Optional, but it helps.', isValid: () => true, optional: true, Body: SkillsAndCredits },
-  { title: 'Answer two prompts', hint: 'Creators like and reply to these. Be specific.', isValid: (d) => d.prompts.some((p) => p.answer.trim().length > 0), Body: Prompts },
-  { title: 'Add a voice prompt', hint: 'Up to 30 seconds. Let people hear how you talk on camera.', isValid: () => true, optional: true, Body: Voice },
-  { title: 'Verify it’s you', hint: 'A quick selfie earns the verified badge once it’s reviewed.', isValid: (d) => Boolean(d.selfie), optional: true, Body: Selfie },
+  { title: 'Tell us who you are', isValid: (d) => d.name.trim().length > 1 && (ageFrom(d.birthday, new Date()) ?? 0) >= MIN_AGE, Body: NameAndBirthday },
+  { title: 'Show your face and your work', hint: 'Two photos are enough to start.', isValid: (d) => d.photos.length >= MIN_PHOTOS, Body: Photos },
+  { title: 'What do you make?', hint: 'Pick up to 3.', isValid: (d) => d.roles.length > 0, Body: Roles, next: (d) => picked(d.roles.length) },
+  { title: 'Who do you want to work with?', isValid: (d) => d.lookingFor.length > 0, Body: LookingFor, next: (d) => picked(d.lookingFor.length) },
+  { title: 'Where do you create?', hint: 'People see your town, never your exact spot.', isValid: (d) => d.townId !== '', Body: Town },
+  { title: 'Which languages do you create in?', isValid: (d) => d.languages.length > 0, Body: Languages },
+  { title: 'How do you like to work?', isValid: (d) => d.terms.length > 0 && d.availability.length > 0, Body: HowYouWork },
+  { title: 'Give people something to reply to', isValid: (d) => d.prompts[0].answer.trim().length > 0, Body: Prompt, next: () => 'Start meeting creators' },
 ];

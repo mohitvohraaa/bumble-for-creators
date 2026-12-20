@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { VoicePlayer } from '@/features/creator/media';
-import { Button, colors, Icon, radius, space, Text } from '@/ui';
+import { Button, colors, Icon, space, Text } from '@/ui';
 
 const MAX_SECONDS = 30;
 
@@ -47,10 +47,8 @@ export function VoiceRecorder({ value, onChange }: { value?: VoiceClip; onChange
   if (value && !status.isRecording) {
     return (
       <View style={{ gap: space.md }}>
-        <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.line }}>
-          <VoicePlayer uri={value.uri} seconds={value.seconds} />
-        </View>
-        <Button label="Record again" variant="secondary" icon="refresh" onPress={() => onChange(undefined)} />
+        <VoicePlayer uri={value.uri} seconds={value.seconds} />
+        <Button label="Record again" variant="white" icon="refresh" onPress={() => onChange(undefined)} />
       </View>
     );
   }
@@ -62,18 +60,18 @@ export function VoiceRecorder({ value, onChange }: { value?: VoiceClip; onChange
           width: 120,
           height: 120,
           borderRadius: 60,
-          backgroundColor: status.isRecording ? colors.passSoft : colors.accentSoft,
+          backgroundColor: status.isRecording ? colors.danger : colors.accent,
           alignItems: 'center',
           justifyContent: 'center',
         }}>
-        <Icon name="mic" size={48} color={status.isRecording ? colors.pass : colors.accent} />
+        <Icon name="mic" size={48} color={colors.onAccent} />
       </View>
       <Text variant="title">
-        0:{String(seconds).padStart(2, '0')} <Text color={colors.inkSubtle}>/ 0:{MAX_SECONDS}</Text>
+        0:{String(seconds).padStart(2, '0')} <Text color={colors.inkMuted}>/ 0:{MAX_SECONDS}</Text>
       </Text>
       {status.isRecording ? <Button label="Stop" icon="stop" onPress={stop} /> : <Button label="Start recording" icon="mic" onPress={start} />}
       {error && (
-        <Text variant="caption" color={colors.pass} style={{ textAlign: 'center' }}>
+        <Text color={colors.danger} style={{ textAlign: 'center' }}>
           {error}
         </Text>
       )}

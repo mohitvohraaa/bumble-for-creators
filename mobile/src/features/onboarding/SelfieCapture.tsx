@@ -9,7 +9,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
 import { Image, View } from 'react-native';
 
-import { Button, colors, Pill, space, Text } from '@/ui';
+import { Button, colors, space, Text } from '@/ui';
 
 const SIZE = 240;
 
@@ -29,7 +29,7 @@ export function SelfieCapture({ value, onChange }: { value?: { uri: string }; on
     }
   };
 
-  const circle = { width: SIZE, height: SIZE, borderRadius: SIZE / 2, overflow: 'hidden' as const, borderWidth: 3, borderColor: colors.accent, backgroundColor: colors.surface };
+  const circle = { width: SIZE, height: SIZE, borderRadius: SIZE / 2, overflow: 'hidden' as const, borderWidth: 3, borderColor: colors.accent, backgroundColor: colors.soft };
 
   if (value) {
     return (
@@ -37,8 +37,8 @@ export function SelfieCapture({ value, onChange }: { value?: { uri: string }; on
         <View style={circle}>
           <Image source={{ uri: value.uri }} style={{ width: '100%', height: '100%' }} />
         </View>
-        <Pill label="Pending review" icon="clock" />
-        <Button label="Retake" variant="secondary" icon="refresh" onPress={() => onChange(undefined)} />
+        <Text color={colors.inkMuted}>Taken. We’ll check it soon.</Text>
+        <Button label="Retake" variant="tint" icon="refresh" onPress={() => onChange(undefined)} />
       </View>
     );
   }
@@ -51,7 +51,7 @@ export function SelfieCapture({ value, onChange }: { value?: { uri: string }; on
         </View>
         <Button label="Turn on camera" icon="camera" onPress={requestPermission} />
         {permission && !permission.canAskAgain && (
-          <Text variant="caption" color={colors.inkMuted} style={{ textAlign: 'center' }}>
+          <Text color={colors.inkMuted} style={{ textAlign: 'center' }}>
             Camera access was denied. Allow it in Settings, or skip for now.
           </Text>
         )}
@@ -64,7 +64,7 @@ export function SelfieCapture({ value, onChange }: { value?: { uri: string }; on
       <View style={circle}>
         <CameraView ref={camera} facing="front" mirror style={{ flex: 1 }} />
       </View>
-      <Text variant="caption" color={colors.inkMuted}>
+      <Text color={colors.inkMuted} style={{ textAlign: 'center' }}>
         Face the camera, in good light, nothing covering your face.
       </Text>
       <Button label={busy ? 'Taking…' : 'Take selfie'} icon="camera" disabled={busy} onPress={take} />

@@ -1,6 +1,6 @@
 /**
  * Bottom sheet: slides up over the current screen for quick choices
- * (pick a town, add a note to a like). Built on React Native's Modal so it
+ * (pick a prompt, add a note to a like). Built on React Native's Modal so it
  * works in Expo Go, on iOS, Android and web.
  */
 import type { ReactNode } from 'react';
@@ -26,29 +26,27 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: colors.scrim }} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.scrim }}>
+        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, minHeight: 60 }} />
         <View
           style={{
-            backgroundColor: colors.surface,
+            backgroundColor: colors.bg,
             borderTopLeftRadius: radius.xl,
             borderTopRightRadius: radius.xl,
-            borderWidth: 1,
-            borderColor: colors.line,
-            maxHeight: '85%',
+            flexShrink: 1,
             overflow: 'hidden',
             paddingBottom: Math.max(insets.bottom, space.lg),
           }}>
-          <View style={{ alignItems: 'center', paddingTop: space.sm + 2 }}>
-            <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.surfaceRaised }} />
+          <View style={{ alignItems: 'center', paddingTop: 10 }}>
+            <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.line }} />
           </View>
-          <Text variant="title" style={{ paddingHorizontal: space.xl, paddingTop: space.lg }}>
+          <Text variant="answer" accessibilityRole="header" style={{ paddingHorizontal: space.xl, paddingTop: space.lg }}>
             {title}
           </Text>
-          <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.lg }} keyboardShouldPersistTaps="handled">
+          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: space.xl, paddingTop: space.lg, gap: space.lg }} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
-          {footer && <View style={{ paddingHorizontal: space.xl }}>{footer}</View>}
+          {footer && <View style={{ paddingHorizontal: space.xl, paddingTop: space.sm }}>{footer}</View>}
         </View>
       </KeyboardAvoidingView>
     </Modal>

@@ -25,6 +25,9 @@ import { Platform } from 'react-native';
 
 import { ApiError } from './client';
 
+// Web only (does nothing on phones): in the Google pop-up, hand the login back to the window that opened it.
+WebBrowser.maybeCompleteAuthSession();
+
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 

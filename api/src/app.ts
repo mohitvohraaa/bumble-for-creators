@@ -22,6 +22,9 @@ import { ApiError } from './http/errors.ts';
 import type { OtpSender } from './modules/auth/otp-sender.ts';
 import { authRoutes } from './modules/auth/routes.ts';
 import { createSupabaseVerifier, remoteJwks } from './modules/auth/supabase.ts';
+import { discoverRoutes, swipeRoutes } from './modules/discover/routes.ts';
+import { photoRoutes } from './modules/photos/routes.ts';
+import { MAX_PHOTO_BYTES } from './modules/photos/service.ts';
 import { meRoutes } from './modules/profiles/routes.ts';
 
 export type AppDeps = {
@@ -40,9 +43,12 @@ export function createApp(deps: AppDeps) {
   app.use(requestId());
   // Browsers only: lets the Expo web preview call the API in development. Phones don't use CORS.
   if (deps.config.NODE_ENV !== 'production') app.use(cors());
-  app.use(secureHeaders());
-  // Profiles and OTP requests are tiny; media goes straight to object storage later.
-  app.use(bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json(errorBody('payload_too_large', 'Body too large', c.get('requestId')), 413) }));
+  // cross-origin: photos are shown by the web preview, which runs on another port.
+  app.use(secureHeaders({ crossOriginResourcePolicy: 'cross-origin' }));
+  // Everything is tiny except a photo, which travels as base64 (a third bigger than the picture).
+  const limit = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json(errorBody('payload_too_large', 'Body too large', c.get('requestId')), 413) });
+  const [small, photo] = [limit(64 * 1024), limit(Math.ceil(MAX_PHOTO_BYTES * 1.4))];
+  app.use((c, next) => (c.req.path === '/v1/me/photos' ? photo : small)(c, next));
 
   app.get('/health', (c) => c.json({ ok: true }));
 
@@ -52,6 +58,9 @@ export function createApp(deps: AppDeps) {
   const v1 = new Hono();
   v1.route('/auth', authRoutes({ db: deps.db, config: deps.config, otpSender: deps.otpSender, now, supabase }));
   v1.route('/me', meRoutes({ db: deps.db, jwtSecret: deps.config.JWT_SECRET, now }));
+  v1.route('/discover', discoverRoutes({ db: deps.db, jwtSecret: deps.config.JWT_SECRET, now }));
+  v1.route('/swipes', swipeRoutes({ db: deps.db, jwtSecret: deps.config.JWT_SECRET, now }));
+  v1.route('/photos', photoRoutes({ db: deps.db }));
   app.route('/v1', v1);
 
   app.notFound((c) => c.json(errorBody('not_found', 'Route not found', c.get('requestId')), 404));
