@@ -7,8 +7,8 @@
  * can swipe the top card through `swipeRef`.
  *
  * The motion:
- * - The top card follows your finger and tilts, with a Tinder-style stamp
- *   ("CONNECT" or "SKIP") fading in as you drag.
+ * - The top card follows your finger and tilts, with a big round icon
+ *   (handshake or X) fading in as you drag.
  * - The next card waits behind, slightly smaller, and grows into place as
  *   the top one leaves.
  * - Released past the threshold (or flicked), the card flies off;
@@ -43,7 +43,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { colors, radius, springs, Text } from "@/ui";
+import { colors, Icon, radius, springs, type IconName } from "@/ui";
 
 export type SwipeDirection = "left" | "right";
 export type Swipe = (direction: SwipeDirection) => void;
@@ -235,62 +235,42 @@ function TopCard({
     <GestureDetector gesture={pan}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.card, cardStyle]}>
         {children}
-        <Stamp
-          label="CONNECT"
-          color={colors.like}
-          side="left"
-          style={connect}
-        />
-        <Stamp label="SKIP" color={colors.pass} side="right" style={skip} />
+        <Stamp icon="connect" background={colors.pop} style={connect} />
+        <Stamp icon="close" background={colors.bg} style={skip} />
       </Animated.View>
     </GestureDetector>
   );
 }
 
-/** Tinder's stamp: a tilted, outlined word in a top corner. */
+/** What letting go will do: a round icon in the middle of the card. */
 function Stamp({
-  label,
-  color,
-  side,
+  icon,
+  background,
   style,
 }: {
-  label: string;
-  color: string;
-  side: "left" | "right";
+  icon: IconName;
+  background: string;
   style: ReturnType<typeof useAnimatedStyle>;
 }) {
-  const place =
-    side === "left"
-      ? { left: 24, transform: [{ rotate: "-14deg" }] }
-      : { right: 24, transform: [{ rotate: "14deg" }] };
   return (
     <Animated.View
       pointerEvents="none"
       style={[
         {
           position: "absolute",
-          top: 64,
-          borderWidth: 4,
-          borderColor: color,
-          borderRadius: radius.sm,
-          paddingHorizontal: 12,
-          paddingVertical: 2,
+          top: "32%",
+          alignSelf: "center",
+          width: 120,
+          height: 120,
+          borderRadius: 60,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: background,
         },
-        place,
         style,
       ]}
     >
-      <Text
-        style={{
-          fontSize: 34,
-          lineHeight: 42,
-          fontWeight: "900",
-          letterSpacing: 1,
-        }}
-        color={color}
-      >
-        {label}
-      </Text>
+      <Icon name={icon} size={60} color={colors.onPop} />
     </Animated.View>
   );
 }
@@ -299,6 +279,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: radius.xl,
     overflow: "hidden",
-    backgroundColor: colors.surface,
+    backgroundColor: colors.bg,
   },
 });

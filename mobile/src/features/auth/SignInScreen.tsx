@@ -1,33 +1,45 @@
 /**
- * Sign in: Google, or phone number → 6-digit code. Same screen for new and returning
- * creators; afterwards the router opens onboarding or the tabs.
- * The 18+ confirmation sits here and gates both methods, so nobody under 18
- * creates an account (ADR-005).
+ * Sign in: welcome → Google, or phone number → 6-digit code. Same screens for
+ * new and returning creators; afterwards the router opens onboarding or the tabs.
+ * New people give their birthday in onboarding, which stops anyone under 18 (ADR-005).
  */
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, TextInput, View } from 'react-native';
 
-import { googleSignInAvailable, SignInCancelled } from '@/api/google';
 import { errorMessage } from '@/api/messages';
 import { useSession } from '@/state/session';
-import { Button, colors, Icon, IconButton, radius, Screen, space, Text, TextField } from '@/ui';
+import { Button, colors, QuestionScreen, radius, Text, TextField } from '@/ui';
 
+import { WelcomeScreen } from './WelcomeScreen';
+
+const CODE_LENGTH = 6;
 const digitsOnly = (s: string) => s.replace(/\D/g, '');
-const pretty = (ten: string) => `+91 ${ten.slice(0, 5)} ${ten.slice(5)}`;
+/** "9876543210" → "98765 43210" */
+const grouped = (ten: string) => (ten.length > 5 ? `${ten.slice(0, 5)} ${ten.slice(5)}` : ten);
 
 export function SignInScreen() {
-  const [phone, setPhone] = useState<string | null>(null);
-  return phone ? <CodeStep phone={phone} onBack={() => setPhone(null)} /> : <PhoneStep onSent={setPhone} />;
+  const [step, setStep] = useState<'welcome' | 'phone' | 'code'>('welcome');
+  const [phone, setPhone] = useState('');
+
+  if (step === 'welcome') return <WelcomeScreen onPhone={() => setStep('phone')} />;
+  if (step === 'code') return <CodeStep phone={phone} onBack={() => setStep('phone')} />;
+  return (
+    <PhoneStep
+      initial={phone}
+      onBack={() => setStep('welcome')}
+      onSent={(ten) => {
+        setPhone(ten);
+        setStep('code');
+      }}
+    />
+  );
 }
 
-function PhoneStep({ onSent }: { onSent: (phone: string) => void }) {
-  const { requestCode, signInWithGoogle } = useSession();
-  const [number, setNumber] = useState('');
-  const [adult, setAdult] = useState(false);
+function PhoneStep({ initial, onBack, onSent }: { initial: string; onBack: () => void; onSent: (phone: string) => void }) {
+  const { requestCode } = useSession();
+  const [ten, setTen] = useState(initial);
   const [busy, setBusy] = useState(false);
-  const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ten = digitsOnly(number).replace(/^(91|0)(?=\d{10}$)/, '');
   const valid = /^[6-9]\d{9}$/.test(ten);
 
   const send = async () => {
@@ -38,69 +50,33 @@ function PhoneStep({ onSent }: { onSent: (phone: string) => void }) {
       onSent(ten);
     } catch (err) {
       setError(errorMessage(err));
-    } finally {
       setBusy(false);
     }
   };
 
-  const google = async () => {
-    setGoogleBusy(true);
-    setError(null);
-    try {
-      await signInWithGoogle(); // on success the router moves on by itself
-    } catch (err) {
-      if (!(err instanceof SignInCancelled)) setError(errorMessage(err));
-      setGoogleBusy(false);
-    }
-  };
-
   return (
-    <Layout title="Sign in" hint="Your phone number and email are never shown to other creators.">
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: adult }}
-        onPress={() => setAdult(!adult)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}
-      >
-        <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: adult ? colors.accent : colors.inkSubtle, backgroundColor: adult ? colors.accent : 'transparent' }}>
-          {adult && <Icon name="check" size={16} color={colors.onAccent} />}
-        </View>
-        <Text style={{ flex: 1 }}>I’m 18 or older</Text>
-      </Pressable>
-
-      {googleSignInAvailable && (
-        <>
-          <Button label={googleBusy ? 'Opening Google…' : 'Continue with Google'} variant="secondary" disabled={!adult || googleBusy || busy} onPress={google} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-            <View style={{ flex: 1, height: 1, backgroundColor: colors.line }} />
-            <Text variant="caption" color={colors.inkMuted}>or use your phone</Text>
-            <View style={{ flex: 1, height: 1, backgroundColor: colors.line }} />
-          </View>
-        </>
-      )}
-
-      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
-        <View style={{ minHeight: 52, justifyContent: 'center', paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.line }}>
-          <Text variant="bodyStrong">+91</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <TextField
-            value={number}
-            onChangeText={setNumber}
-            placeholder="98765 43210"
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-            maxLength={18}
-            accessibilityLabel="Mobile number"
-          />
-        </View>
-      </View>
-      <Text variant="caption" color={colors.inkMuted}>We’ll send you a 6-digit code by SMS.</Text>
-
-      <ErrorText message={error} />
-      <Button label={busy ? 'Sending…' : 'Send code'} disabled={!valid || !adult || busy || googleBusy} onPress={send} />
-    </Layout>
+    <QuestionScreen
+      progress={0.08}
+      title="What’s your number?"
+      hint="We’ll text you a code. Nobody else sees your number."
+      onBack={onBack}
+      error={error}
+      footer={<Button label={busy ? 'Sending…' : 'Send code'} disabled={!valid || busy} onPress={send} />}>
+      <TextField
+        big
+        prefix="+91"
+        value={grouped(ten)}
+        // Autofill and paste may bring +91 or a leading 0 along.
+        onChangeText={(t) => setTen(digitsOnly(t).replace(/^(91|0)(?=\d{10}$)/, '').slice(0, 10))}
+        onSubmitEditing={() => valid && !busy && send()}
+        placeholder="98765 43210"
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        textContentType="telephoneNumber"
+        accessibilityLabel="Mobile number"
+        autoFocus
+      />
+    </QuestionScreen>
   );
 }
 
@@ -130,9 +106,10 @@ function CodeStep({ phone, onBack }: { phone: string; onBack: () => void }) {
   };
 
   const onChange = (text: string) => {
-    const v = digitsOnly(text).slice(0, 6);
+    if (busy) return;
+    const v = digitsOnly(text).slice(0, CODE_LENGTH);
     setCode(v);
-    if (v.length === 6 && !busy) verify(v);
+    if (v.length === CODE_LENGTH) verify(v);
   };
 
   const resend = async () => {
@@ -145,59 +122,62 @@ function CodeStep({ phone, onBack }: { phone: string; onBack: () => void }) {
   };
 
   return (
-    <Layout title="Enter the code" hint={`Sent to ${pretty(phone)}`} onBack={onBack}>
-      <TextField
-        value={code}
+    <QuestionScreen
+      progress={0.14}
+      title="Enter the code"
+      hint={
+        <>
+          Sent to +91 {grouped(phone)}.{' '}
+          <Text variant="bodyStrong" color={colors.accent} accessibilityRole="button" onPress={onBack}>
+            Change
+          </Text>
+        </>
+      }
+      onBack={onBack}
+      error={error}
+      footer={<Button label={busy ? 'Checking…' : 'Next'} disabled={code.length < CODE_LENGTH || busy} onPress={() => verify(code)} />}>
+      <CodeBoxes value={code} onChange={onChange} />
+      {resendIn > 0 ? (
+        <Text color={colors.inkMuted}>
+          Send again in {resendIn} {resendIn === 1 ? 'second' : 'seconds'}
+        </Text>
+      ) : (
+        <Text variant="bodyStrong" color={colors.accent} accessibilityRole="button" onPress={resend} style={{ alignSelf: 'flex-start' }}>
+          Send again
+        </Text>
+      )}
+    </QuestionScreen>
+  );
+}
+
+/** Six boxes drawn under one invisible text field, so paste and SMS autofill still work. */
+function CodeBoxes({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+  return (
+    <View style={{ height: 66 }}>
+      <View style={{ flexDirection: 'row', gap: 8, height: 66 }} aria-hidden importantForAccessibility="no-hide-descendants">
+        {Array.from({ length: CODE_LENGTH }, (_, i) => {
+          const next = i === value.length;
+          return (
+            <View key={i} style={{ flex: 1, borderRadius: radius.md, backgroundColor: next ? colors.bg : colors.soft, borderWidth: 2, borderColor: next ? colors.accent : colors.line, alignItems: 'center', justifyContent: 'center' }}>
+              <Text variant="ask" style={{ fontSize: 30 }}>
+                {value[i] ?? ''}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+      <TextInput
+        value={value}
         onChangeText={onChange}
-        placeholder="••••••"
         keyboardType="number-pad"
-        autoComplete="sms-otp"
+        autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
         textContentType="oneTimeCode"
-        maxLength={6}
         accessibilityLabel="6-digit code"
         autoFocus
-        editable={!busy}
-        style={{ fontSize: 28, letterSpacing: 12, textAlign: 'center' }}
+        caretHidden
+        selectionColor="transparent"
+        style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, color: 'transparent', fontSize: 1, outlineStyle: 'solid', outlineWidth: 0 }}
       />
-      <ErrorText message={error} />
-      <Button label={busy ? 'Checking…' : 'Continue'} disabled={code.length !== 6 || busy} onPress={() => verify(code)} />
-      <Button
-        label={resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
-        variant="ghost"
-        disabled={resendIn > 0 || busy}
-        onPress={resend}
-      />
-    </Layout>
-  );
-}
-
-function Layout({ title, hint, onBack, children }: { title: string; hint: string; onBack?: () => void; children: React.ReactNode }) {
-  return (
-    <Screen edges={['top', 'bottom']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={{ paddingHorizontal: space.lg, paddingVertical: space.sm, minHeight: 56 }}>
-          {onBack && <IconButton icon="back" label="Change number" size={40} onPress={onBack} />}
-        </View>
-        <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.lg }} keyboardShouldPersistTaps="handled">
-          <View style={{ gap: space.sm, marginBottom: space.md }}>
-            <Text variant="display">{title}</Text>
-            <Text color={colors.inkMuted}>{hint}</Text>
-          </View>
-          {children}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Screen>
-  );
-}
-
-function ErrorText({ message }: { message: string | null }) {
-  if (!message) return null;
-  return (
-    <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }} accessibilityLiveRegion="polite">
-      <Icon name="info" size={16} color={colors.pass} />
-      <Text variant="caption" color={colors.pass} style={{ flex: 1 }}>
-        {message}
-      </Text>
     </View>
   );
 }

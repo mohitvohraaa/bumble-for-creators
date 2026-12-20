@@ -2,8 +2,9 @@
  * Activity logic: swipes, likes, matches, chat messages, requests.
  *
  * Pure functions only (state in, new state out, no React). That makes the
- * rules easy to read, unit-test (activity-logic.test.ts), and later move to
- * the server unchanged. The React wrapper is ./activity.tsx.
+ * rules easy to read and unit-test (activity-logic.test.ts). Swipes show at
+ * once here and wait in `outbox` until ./activity.tsx has sent them to the
+ * server, which has the final say on matches. Chats live on this phone only.
  */
 import { getHub } from '../domain/hubs';
 import type { Creator } from '../domain/types';
@@ -19,21 +20,27 @@ export type Message = {
   at: number;
 };
 
+/** A swipe the server hasn't confirmed yet. */
+export type Outgoing =
+  | { action: 'like'; targetId: string; section?: string; note?: string }
+  | { action: 'pass' | 'undo'; targetId: string }
+  | { action: 'reset' };
+
 export type ActivityState = {
-  version: 1;
+  version: 2;
+  outbox: Outgoing[];
   decisions: Record<string, 'pass' | 'like'>;
   matches: Record<string, { createdAt: number }>;
   messages: Record<string, Message[]>;
   declined: string[];
   applied: string[];
   going: string[];
-  feedLikes: string[];
 };
 
 export type LikeInput = { section?: string; note?: string };
 
 export function emptyState(): ActivityState {
-  return { version: 1, decisions: {}, matches: {}, messages: {}, declined: [], applied: [], going: [], feedLikes: [] };
+  return { version: 2, outbox: [], decisions: {}, matches: {}, messages: {}, declined: [], applied: [], going: [] };
 }
 
 function msg(creatorId: string, state: ActivityState, m: Omit<Message, 'id'>): Message {
@@ -62,14 +69,14 @@ function createMatch(state: ActivityState, creator: Creator, mine: LikeInput | n
 
 /** Swipe left. */
 export function pass(state: ActivityState, creatorId: string): ActivityState {
-  return { ...state, decisions: { ...state.decisions, [creatorId]: 'pass' } };
+  return { ...state, decisions: { ...state.decisions, [creatorId]: 'pass' }, outbox: [...state.outbox, { action: 'pass', targetId: creatorId }] };
 }
 
 /** Undo a swipe left (likes can't be taken back: they may already be a match). */
 export function undoPass(state: ActivityState, creatorId: string): ActivityState {
   if (state.decisions[creatorId] !== 'pass') return state;
   const { [creatorId]: _removed, ...decisions } = state.decisions;
-  return { ...state, decisions };
+  return { ...state, decisions, outbox: [...state.outbox, { action: 'undo', targetId: creatorId }] };
 }
 
 /**
@@ -77,7 +84,11 @@ export function undoPass(state: ActivityState, creatorId: string): ActivityState
  * It's a match when they already liked you.
  */
 export function like(state: ActivityState, creator: Creator, input: LikeInput, now: number): { state: ActivityState; matched: boolean } {
-  let next: ActivityState = { ...state, decisions: { ...state.decisions, [creator.id]: 'like' } };
+  let next: ActivityState = {
+    ...state,
+    decisions: { ...state.decisions, [creator.id]: 'like' },
+    outbox: [...state.outbox, { action: 'like', targetId: creator.id, ...input }],
+  };
   const matched = Boolean(creator.likesYou) && !state.matches[creator.id];
   if (matched) next = createMatch(next, creator, input, now);
   return { state: next, matched };
@@ -105,32 +116,21 @@ export function proposeMeetup(state: ActivityState, creatorId: string, hubId: st
 /** Bring passed creators back into the deck (likes and matches stay). */
 export function resetPasses(state: ActivityState): ActivityState {
   const decisions = Object.fromEntries(Object.entries(state.decisions).filter(([, d]) => d === 'like'));
-  return { ...state, decisions, declined: [] };
+  return { ...state, decisions, declined: [], outbox: [...state.outbox, { action: 'reset' }] };
 }
 
 export function toggleIn(list: string[], id: string): string[] {
   return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 }
 
-/** Seed the conversations that exist on first launch. */
-export function seedChats(
-  state: ActivityState,
-  chats: { creatorId: string; messages: { from: 'me' | 'them'; text: string; minutesAgo: number }[] }[],
-  creators: Creator[],
-  now: number,
-): ActivityState {
-  let next = state;
-  for (const chat of chats) {
-    const creator = creators.find((c) => c.id === chat.creatorId);
-    if (!creator) continue;
-    const start = now - Math.max(...chat.messages.map((m) => m.minutesAgo)) * 60_000 - 60_000;
-    next = { ...next, decisions: { ...next.decisions, [creator.id]: 'like' }, matches: { ...next.matches, [creator.id]: { createdAt: start } } };
-    next = append(next, creator.id, { from: 'system', kind: 'system', text: `You and ${creator.name.split(' ')[0]} want to collab`, at: start });
-    for (const m of chat.messages) {
-      next = append(next, creator.id, { from: m.from, kind: 'text', text: m.text, at: now - m.minutesAgo * 60_000 });
-    }
-  }
-  return next;
+/** Add matches the server knows about and this phone doesn't (they liked you back later, or on another phone). */
+export function mergeMatches(state: ActivityState, matches: { creator: Creator; matchedAt: string }[]): ActivityState {
+  return matches
+    .filter((m) => !state.matches[m.creator.id])
+    .reduce<ActivityState>(
+      (s, m) => createMatch({ ...s, decisions: { ...s.decisions, [m.creator.id]: 'like' } }, m.creator, null, Date.parse(m.matchedAt)),
+      state,
+    );
 }
 
 // ---------- Selectors ----------
@@ -145,10 +145,11 @@ export function pendingRequests(state: ActivityState, creators: Creator[]): Crea
   return creators.filter((c) => c.likesYou && !isDecided(state, c.id) && !state.declined.includes(c.id));
 }
 
-export type MatchRow = { creatorId: string; last?: Message; yourTurn: boolean; createdAt: number };
+/** `started`: someone has written or proposed a place, not only matched. */
+export type MatchRow = { creatorId: string; last?: Message; started: boolean; yourTurn: boolean; createdAt: number };
 
 /**
- * Matches for the Rooms list (Hinge-style "Your turn"). It's your turn when
+ * Matches for the Chats list (Hinge-style "Your turn"). It's your turn when
  * the last real message is theirs, or when nobody has written yet.
  */
 export function matchRows(state: ActivityState): MatchRow[] {
@@ -158,7 +159,7 @@ export function matchRows(state: ActivityState): MatchRow[] {
       const last = [...msgs].reverse().find((m) => m.kind !== 'system');
       const lastText = [...msgs].reverse().find((m) => m.kind === 'text' || m.kind === 'meetup');
       const yourTurn = !lastText || lastText.from === 'them';
-      return { creatorId, last, yourTurn, createdAt };
+      return { creatorId, last, started: Boolean(lastText), yourTurn, createdAt };
     })
     .sort((a, b) => Number(b.yourTurn) - Number(a.yourTurn) || (b.last?.at ?? b.createdAt) - (a.last?.at ?? a.createdAt));
 }

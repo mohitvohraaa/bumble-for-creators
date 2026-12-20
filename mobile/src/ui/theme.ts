@@ -1,61 +1,62 @@
 /**
  * Design tokens: the single source of truth for how the app looks.
  *
- * Direction ("Circle"), taken from the apps you picked as references:
- * - Inthecircle sets the look: a black canvas, photo-first cards with a dark
- *   fade for the text, purple for your own actions (filters, send, post),
- *   green for "this is a good match" and the Connect button.
- * - Vampr adds the headline ribbon on cards and the skills and credits.
- * - Hinge adds big prompt answers and a heart on every likeable section.
- * - Bumble adds scrolling inside the card.
+ * Direction ("Peacock"): deep peacock green with mango yellow on white.
+ * Green is for your own actions and your messages, mango is for meeting
+ * people (Connect, badges, "your turn"). Photos carry the rest.
  *
- * The photos carry the colour. The interface stays black, grey and white,
- * with purple and green used only where they mean something.
- *
- * Type is the system font (SF Pro on iPhone, Roboto on Android) in heavy
- * weights for names and titles, so every Indian script renders too.
+ * Type is Anek, made in India, with Latin and Devanagari in one family.
+ * Phones fall back to their own font for Gujarati and Urdu.
  *
  * Rule for contributors: screens never hard-code a colour, size or spacing
  * value. Read it from here so a re-theme is a one-file change.
  */
+import type { TextStyle } from 'react-native';
 
 export const colors = {
-  bg: '#000000',
-  surface: '#141416', // cards
-  surfaceAlt: '#1E1E21', // chips, inputs, round buttons
-  surfaceRaised: '#2A2A2E', // selected, pressed
-  line: 'rgba(255,255,255,0.08)', // hairlines and card borders
-  ink: '#FFFFFF',
-  inkMuted: '#A1A1A8',
-  inkSubtle: '#6C6C74',
-  accent: '#7C5CFF', // your actions: purple
-  accentPressed: '#6845F5',
-  accentSoft: 'rgba(124,92,255,0.18)',
+  bg: '#FFFFFF',
+  soft: '#F3F8F6', // cards, inputs, round buttons
+  tint: '#E4F2ED', // highlighted cards, progress track
+  line: '#D7E5E0', // outlines and dividers
+  ink: '#0B211C',
+  inkMuted: '#566B65',
+  accent: '#00574B', // peacock: buttons, selected, your messages, full green screens
   onAccent: '#FFFFFF',
-  like: '#2FCB86', // match and Connect: green
-  likeSoft: 'rgba(47,203,134,0.18)',
-  undo: '#F5A524', // undo: amber
-  pass: '#FF4D67',
-  passSoft: 'rgba(255,77,103,0.16)',
-  scrim: 'rgba(0,0,0,0.72)',
+  pop: '#FFB724', // mango: Connect, badges, highlights
+  onPop: '#2A1B00',
+  bubble: '#EFF1F2', // messages from others
+  verified: '#2E7BFF',
+  danger: '#B3261E',
+  off: '#C9CED1', // a switch that is off
+  onPhoto: '#FFFFFF',
+  photoShade: 'rgba(0,0,0,0.8)', // under text on a photo
+  scrim: 'rgba(11,33,28,0.55)', // behind sheets
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
-export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 } as const;
+export const radius = { sm: 12, md: 20, lg: 28, xl: 34, pill: 999 } as const;
 
-/** Type scale, system font only. */
-export const type = {
-  display: { fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.6 },
-  hero: { fontSize: 28, lineHeight: 33, fontWeight: '800', letterSpacing: -0.5 },
-  title: { fontSize: 20, lineHeight: 25, fontWeight: '700', letterSpacing: -0.3 },
-  quote: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
-  heading: { fontSize: 16, lineHeight: 21, fontWeight: '700' },
-  body: { fontSize: 15, lineHeight: 21, fontWeight: '400' },
-  bodyStrong: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
-  micro: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
+/** One font file per weight: use these, not `fontWeight`, or Android fakes the bold. Loaded in src/app/_layout.tsx. */
+export const font = {
+  regular: 'AnekDevanagari_400Regular',
+  medium: 'AnekDevanagari_500Medium',
+  semibold: 'AnekDevanagari_600SemiBold',
+  bold: 'AnekDevanagari_700Bold',
+  gujarati: 'AnekGujarati_700Bold',
 } as const;
+
+export const type = {
+  poster: { fontSize: 38, lineHeight: 41, letterSpacing: -0.8, fontFamily: font.bold },
+  ask: { fontSize: 33, lineHeight: 37, letterSpacing: -0.6, fontFamily: font.bold },
+  answer: { fontSize: 27, lineHeight: 32, letterSpacing: -0.4, fontFamily: font.bold },
+  title: { fontSize: 23, lineHeight: 28, letterSpacing: -0.2, fontFamily: font.bold },
+  heading: { fontSize: 19, lineHeight: 24, fontFamily: font.bold },
+  body: { fontSize: 17, lineHeight: 23, fontFamily: font.regular },
+  bodyStrong: { fontSize: 17, lineHeight: 23, fontFamily: font.semibold },
+  caption: { fontSize: 15, lineHeight: 20, fontFamily: font.regular },
+  micro: { fontSize: 13, lineHeight: 17, fontFamily: font.semibold },
+} as const satisfies Record<string, TextStyle>;
 
 export type TypeVariant = keyof typeof type;
 
@@ -63,8 +64,4 @@ export type TypeVariant = keyof typeof type;
 export const springs = {
   press: { damping: 18, stiffness: 420, mass: 0.6 },
   settle: { damping: 16, stiffness: 180 },
-  snappy: { damping: 22, stiffness: 300 },
 } as const;
-
-/** Tab screens draw under the floating tab bar; leave this much room at the bottom. */
-export const TAB_BAR_CLEARANCE = 92;

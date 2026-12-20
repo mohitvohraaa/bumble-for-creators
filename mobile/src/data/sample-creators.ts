@@ -1,7 +1,8 @@
 /**
  * SAMPLE DATA for development. These people are fictional.
- * In the real app this list comes from our API, and the server, not the
- * phone, runs the matching so other users' locations never leave it.
+ * Discover comes from our API; `npm run db:seed` in api/ puts these people
+ * (and more) in the database. The app itself only uses this list for the
+ * authors on the Board, which is still sample data.
  *
  * Reels point at small public test clips (about 1 MB each, 360p) so the
  * video card can be tried on a phone; they are not the creators' work.
@@ -17,6 +18,11 @@ function photo(id: string): string {
   return `https://images.unsplash.com/photo-${id}?w=900&q=75&auto=format&fit=crop`;
 }
 
+/** Fixed IDs, so `npm run db:seed` in api/ stores these same people in the database. */
+export function sampleId(n: number): string {
+  return `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+}
+
 const CLIP = {
   sintel: 'https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4',
   bunny: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4',
@@ -25,7 +31,7 @@ const CLIP = {
 
 export const SAMPLE_CREATORS: Creator[] = [
   {
-    id: 'c01', name: 'Aarav Joshi', roles: ['videographer'], lookingFor: ['host', 'dancer'], townId: 'indore',
+    id: sampleId(1), name: 'Aarav Joshi', roles: ['videographer'], lookingFor: ['host', 'dancer'], townId: 'indore',
     languages: ['hi', 'en'], terms: ['paid', 'barter'], openToOnline: false, intention: 'series', availability: ['evenings', 'weekends'],
     bio: 'Cinematic reels on a gimbal + Sony a6400. Love street food and wedding-style storytelling.',
     headline: 'Shoots food walks and wedding teasers',
@@ -41,7 +47,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 11, responseRate: 0.92, verificationTier: 3,
   },
   {
-    id: 'c02', name: 'Sana Qureshi', roles: ['editor'], lookingFor: ['videographer', 'host'], townId: 'indore',
+    id: sampleId(2), name: 'Sana Qureshi', roles: ['editor'], lookingFor: ['videographer', 'host'], townId: 'indore',
     languages: ['hi', 'ur', 'en'], terms: ['paid', 'skillSwap'], openToOnline: true, intention: 'series', availability: ['evenings'],
     bio: 'Fast-turnaround reel edits, captions in Hindi + English. Premiere and CapCut.',
     headline: 'Edits reels in 24 hours, Hindi + English captions',
@@ -57,7 +63,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     likesYou: { section: 'profile', note: 'Weekly series? I can turn around edits in a day.' },
   },
   {
-    id: 'c03', name: 'Rohit Patidar', roles: ['host'], lookingFor: ['videographer', 'editor'], townId: 'mhow',
+    id: sampleId(3), name: 'Rohit Patidar', roles: ['host'], lookingFor: ['videographer', 'editor'], townId: 'mhow',
     languages: ['hi', 'malvi'], terms: ['barter', 'skillSwap'], openToOnline: false, intention: 'oneOff', availability: ['weekends'],
     bio: 'Malvi-language street interviews and local history walks around Mhow.',
     headline: 'Hosts street interviews around Mhow',
@@ -69,7 +75,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 3, responseRate: 0.7, verificationTier: 2,
   },
   {
-    id: 'c04', name: 'Nidhi Rathore', roles: ['dancer'], lookingFor: ['videographer', 'musician'], townId: 'indore',
+    id: sampleId(4), name: 'Nidhi Rathore', roles: ['dancer'], lookingFor: ['videographer', 'musician'], townId: 'indore',
     languages: ['hi', 'en'], terms: ['barter', 'skillSwap'], openToOnline: false, intention: 'series', availability: ['mornings', 'weekends'],
     bio: 'Kathak meets Bollywood. Looking for someone who can shoot golden-hour rooftop sets.',
     headline: 'Kathak meets Bollywood, 30 reels in',
@@ -86,7 +92,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     likesYou: { section: 'prompt', note: 'Rooftop shoot this Sunday?' },
   },
   {
-    id: 'c05', name: 'Kabir Malviya', roles: ['musician'], lookingFor: ['dancer', 'videographer'], townId: 'dewas',
+    id: sampleId(5), name: 'Kabir Malviya', roles: ['musician'], lookingFor: ['dancer', 'videographer'], townId: 'dewas',
     languages: ['hi', 'malvi'], terms: ['skillSwap', 'barter'], openToOnline: true, intention: 'learn', availability: ['evenings'],
     bio: 'Indie folk + Malwa Kabir bhajans with guitar. Want visuals for my first EP.',
     headline: 'Folk-fusion singer and guitarist',
@@ -98,7 +104,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 1, responseRate: 0.95, verificationTier: 1,
   },
   {
-    id: 'c06', name: 'Pooja Verma', roles: ['food'], lookingFor: ['photographer', 'videographer'], townId: 'indore',
+    id: sampleId(6), name: 'Pooja Verma', roles: ['food'], lookingFor: ['photographer', 'videographer'], townId: 'indore',
     languages: ['hi', 'en'], terms: ['paid', 'barter'], openToOnline: false, intention: 'series', availability: ['evenings', 'weekends'],
     bio: 'Sarafa and Chappan Dukan food walks. Need a shooter who can work fast at night.',
     headline: 'Indore street food, one stall at a time',
@@ -111,7 +117,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 14, responseRate: 0.8, verificationTier: 3,
   },
   {
-    id: 'c07', name: 'Imran Shaikh', roles: ['photographer'], lookingFor: ['fashion', 'food'], townId: 'ujjain',
+    id: sampleId(7), name: 'Imran Shaikh', roles: ['photographer'], lookingFor: ['fashion', 'food'], townId: 'ujjain',
     languages: ['hi', 'ur'], terms: ['paid', 'barter'], openToOnline: false, intention: 'gigs', availability: ['weekdays'],
     bio: 'Portraits and temple-town street photography. Own a small studio near Freeganj.',
     headline: 'Temple-town portraits from Ujjain',
@@ -123,7 +129,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 6, responseRate: 0.75, verificationTier: 2,
   },
   {
-    id: 'c08', name: 'Ritika Solanki', roles: ['fashion'], lookingFor: ['photographer', 'videographer'], townId: 'indore',
+    id: sampleId(8), name: 'Ritika Solanki', roles: ['fashion'], lookingFor: ['photographer', 'videographer'], townId: 'indore',
     languages: ['hi', 'en', 'gu'], terms: ['barter', 'paid'], openToOnline: false, intention: 'oneOff', availability: ['weekends'],
     bio: 'Thrift + handloom styling. Planning a Maheshwari saree lookbook this month.',
     headline: 'Thrift flips and festive styling',
@@ -136,7 +142,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     likesYou: { section: 'prompt', note: 'Lookbook shoot? I bring the sarees.' },
   },
   {
-    id: 'c09', name: 'Deepak Chouhan', roles: ['fitness'], lookingFor: ['videographer', 'food'], townId: 'pithampur',
+    id: sampleId(9), name: 'Deepak Chouhan', roles: ['fitness'], lookingFor: ['videographer', 'food'], townId: 'pithampur',
     languages: ['hi'], terms: ['barter'], openToOnline: false, intention: 'oneOff', availability: ['mornings'],
     bio: 'Desi akhada workouts and budget diet tips for factory-shift workers.',
     headline: 'Home workouts that need no gym',
@@ -148,7 +154,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 2, responseRate: 0.6, verificationTier: 1,
   },
   {
-    id: 'c10', name: 'Ananya Deshmukh', roles: ['educator'], lookingFor: ['editor', 'videographer'], townId: 'indore',
+    id: sampleId(10), name: 'Ananya Deshmukh', roles: ['educator'], lookingFor: ['editor', 'videographer'], townId: 'indore',
     languages: ['mr', 'hi', 'en'], terms: ['paid', 'skillSwap'], openToOnline: true, intention: 'gigs', availability: ['weekdays', 'evenings'],
     bio: 'Explaining spoken English for Hindi and Marathi speakers. 60-second lessons.',
     headline: '60-second lessons for board exams',
@@ -160,7 +166,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 12, responseRate: 0.83, verificationTier: 3,
   },
   {
-    id: 'c11', name: 'Harsh Yadav', roles: ['videographer', 'editor'], lookingFor: ['musician', 'fashion'], townId: 'sanwer',
+    id: sampleId(11), name: 'Harsh Yadav', roles: ['videographer', 'editor'], lookingFor: ['musician', 'fashion'], townId: 'sanwer',
     languages: ['hi', 'malvi'], terms: ['barter', 'skillSwap'], openToOnline: true, intention: 'learn', availability: ['weekends'],
     bio: 'Drone + phone videography, edits included. Learning colour grading.',
     headline: 'Music videos, shot and cut in one',
@@ -173,7 +179,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     likesYou: { section: 'profile' },
   },
   {
-    id: 'c12', name: 'Meera Bhatt', roles: ['host'], lookingFor: ['videographer'], townId: 'indore',
+    id: sampleId(12), name: 'Meera Bhatt', roles: ['host'], lookingFor: ['videographer'], townId: 'indore',
     languages: ['gu', 'hi', 'en'], terms: ['paid', 'barter', 'skillSwap'], openToOnline: false, intention: 'series', availability: ['weekdays'],
     bio: 'Campus interviews and "college canteen reviews". Super comfortable on camera.',
     headline: 'Hosts city guides in Hindi',
@@ -185,7 +191,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 4, responseRate: 0.78, verificationTier: 2,
   },
   {
-    id: 'c13', name: 'Vikram Sisodiya', roles: ['photographer'], lookingFor: ['dancer', 'fitness'], townId: 'dhar',
+    id: sampleId(13), name: 'Vikram Sisodiya', roles: ['photographer'], lookingFor: ['dancer', 'fitness'], townId: 'dhar',
     languages: ['hi', 'malvi'], terms: ['barter'], openToOnline: false, intention: 'learn', availability: ['mornings'],
     bio: 'Mandu fort sunrise shoots. Will trade shoots for reels of my work.',
     headline: 'Sunrise shoots at Mandu fort',
@@ -197,7 +203,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 0, responseRate: 0.65, verificationTier: 1,
   },
   {
-    id: 'c14', name: 'Zoya Khan', roles: ['musician'], lookingFor: ['videographer', 'editor'], townId: 'bhopal',
+    id: sampleId(14), name: 'Zoya Khan', roles: ['musician'], lookingFor: ['videographer', 'editor'], townId: 'bhopal',
     languages: ['ur', 'hi', 'en'], terms: ['paid', 'skillSwap'], openToOnline: true, intention: 'series', availability: ['evenings'],
     bio: 'Ghazal covers with a modern twist. Happy to collaborate remotely on audio.',
     headline: 'Ghazals and covers from Bhopal',
@@ -209,7 +215,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 8, responseRate: 0.9, verificationTier: 3,
   },
   {
-    id: 'c15', name: 'Tanmay Agrawal', roles: ['editor'], lookingFor: ['educator', 'host'], townId: 'bhopal',
+    id: sampleId(15), name: 'Tanmay Agrawal', roles: ['editor'], lookingFor: ['educator', 'host'], townId: 'bhopal',
     languages: ['hi', 'en'], terms: ['paid'], openToOnline: true, intention: 'gigs', availability: ['weekdays'],
     bio: 'Motion graphics for explainer content. Remote only.',
     headline: 'Explainer edits for teachers',
@@ -221,7 +227,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 17, responseRate: 0.94, verificationTier: 3,
   },
   {
-    id: 'c16', name: 'Shreya Pandey', roles: ['dancer'], lookingFor: ['musician', 'photographer'], townId: 'ujjain',
+    id: sampleId(16), name: 'Shreya Pandey', roles: ['dancer'], lookingFor: ['musician', 'photographer'], townId: 'ujjain',
     languages: ['hi'], terms: ['barter', 'skillSwap'], openToOnline: false, intention: 'oneOff', availability: ['weekends'],
     bio: 'Folk dance (Matki, Gangaur) for festival content. Need a musician for live sets.',
     headline: 'Festival folk dance series',
@@ -233,7 +239,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 2, responseRate: 0.82, verificationTier: 2,
   },
   {
-    id: 'c17', name: 'Aditya Rawat', roles: ['videographer'], lookingFor: ['food', 'fitness'], townId: 'dewas',
+    id: sampleId(17), name: 'Aditya Rawat', roles: ['videographer'], lookingFor: ['food', 'fitness'], townId: 'dewas',
     languages: ['hi', 'en'], terms: ['paid'], openToOnline: false, intention: 'gigs', availability: ['weekdays', 'weekends'],
     bio: 'Brand-style product shots and food B-roll. Paid shoots only for now.',
     headline: 'Gym and food reels around Dewas',
@@ -245,7 +251,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 10, responseRate: 0.7, verificationTier: 3,
   },
   {
-    id: 'c18', name: 'Kavya Jain', roles: ['food', 'host'], lookingFor: ['videographer', 'editor'], townId: 'indore',
+    id: sampleId(18), name: 'Kavya Jain', roles: ['food', 'host'], lookingFor: ['videographer', 'editor'], townId: 'indore',
     languages: ['hi', 'en', 'gu'], terms: ['barter', 'skillSwap'], openToOnline: false, intention: 'series', availability: ['mornings'],
     bio: 'Jain-friendly recipes and home-kitchen vlogs. Want a weekly shoot partner.',
     headline: 'Home recipes and street-food hosting',
@@ -257,7 +263,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     completedCollabs: 0, responseRate: 0.88, verificationTier: 1,
   },
   {
-    id: 'c19', name: 'Manish Gehlot', roles: ['fitness'], lookingFor: ['photographer', 'videographer'], townId: 'indore',
+    id: sampleId(19), name: 'Manish Gehlot', roles: ['fitness'], lookingFor: ['photographer', 'videographer'], townId: 'indore',
     languages: ['hi', 'en'], terms: ['paid', 'barter'], openToOnline: false, intention: 'series', availability: ['mornings'],
     bio: 'Calisthenics at Regional Park, mornings. Transformation series starting soon.',
     headline: 'Documenting a 90-day transformation',
@@ -270,7 +276,7 @@ export const SAMPLE_CREATORS: Creator[] = [
     likesYou: { section: 'prompt', note: 'Free 6am slot at Regional Park, interested?' },
   },
   {
-    id: 'c20', name: 'Farah Siddiqui', roles: ['educator', 'host'], lookingFor: ['editor'], townId: 'depalpur',
+    id: sampleId(20), name: 'Farah Siddiqui', roles: ['educator', 'host'], lookingFor: ['editor'], townId: 'depalpur',
     languages: ['hi', 'ur'], terms: ['skillSwap'], openToOnline: true, intention: 'learn', availability: ['weekdays'],
     bio: 'Farming tips and govt-scheme explainers for rural families, in simple Hindi.',
     headline: 'Teaches spoken English to small towns',

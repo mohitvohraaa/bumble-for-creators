@@ -8,10 +8,14 @@ The backend: one TypeScript service (a modular monolith, see ADR-002 in the root
 cd api
 npm install
 cp .env.example .env
+npm run db:migrate # creates or updates the tables
+npm run db:seed    # adds 60 sample people; run again after a new sign-up so some of them like that account
 npm run dev        # http://localhost:8787/health
 npm test
 npm run typecheck
 ```
+
+To remove the sample people: `delete from users where is_sample;`. The seed refuses to run with `NODE_ENV=production`.
 
 ## Conventions (every module follows these)
 

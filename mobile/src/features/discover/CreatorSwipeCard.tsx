@@ -1,82 +1,65 @@
 /**
- * One creator in the Discover deck, blended from the apps you picked:
- * - Inthecircle: a full photo with the name, match % and details on a dark
- *   fade at the bottom.
- * - Vampr: the purple headline ribbon at the top, skills and credits.
- * - Bumble: scroll down inside the card for the rest of the profile.
- * - Hinge: prompts and photos further down, each with its own heart.
- *
- * Skip and Connect live under the deck (see DiscoverScreen).
+ * One creator in the Discover deck: one photo, a name and one sentence to
+ * react to. Scroll up (or tap the photo) to read the rest of the profile.
+ * Skip and Connect float on top and stay in reach while you read.
  */
-import { router } from 'expo-router';
-import { View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRef, useState } from 'react';
+import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 
-import { compactCount, describe, roleLine, townName } from '@/features/creator/format';
-import { HeadlineRibbon, PhotoHero } from '@/features/creator/media';
-import { LikeButton, ProfileSections, type OnLike } from '@/features/creator/sections';
+import { firstName } from '@/features/creator/format';
+import { PhotoHero } from '@/features/creator/media';
+import { ProfileSections, type OnLike } from '@/features/creator/sections';
 import type { Match } from '@/matching/score';
-import { Button, colors, Icon, MatchPill, Pill, space, Text, type IconName } from '@/ui';
+import { Button, colors, IconButton, radius, space } from '@/ui';
 
-import type { CardControls } from './SwipeDeck';
+import type { CardControls, Swipe } from './SwipeDeck';
 
-export function CreatorSwipeCard({ match, controls, onLike }: { match: Match; controls: CardControls; onLike: OnLike }) {
+type Props = {
+  match: Match;
+  controls: CardControls;
+  onLike: OnLike;
+  onSwipe: Swipe;
+  /** True once the photo has scrolled away, false when it is back. */
+  onReading: (reading: boolean) => void;
+};
+
+export function CreatorSwipeCard({ match, controls, onLike, onSwipe, onReading }: Props) {
   const { creator } = match;
-  const like: OnLike | undefined = controls.active ? onLike : undefined;
-  const followers = creator.platforms.reduce((sum, p) => sum + p.followers, 0);
+  const { active, height } = controls;
+  const scroll = useRef<ScrollViewInstance>(null);
+  const [reading, setReading] = useState(false);
+
+  const onScroll = (y: number) => {
+    const now = y > height * 0.5;
+    if (now === reading) return;
+    setReading(now);
+    onReading(now);
+  };
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} scrollEnabled={controls.active} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: space.lg }}>
-      <PhotoHero
-        creator={creator}
-        height={controls.height - 36}
-        fadeTo={colors.surface}
-        top={creator.headline ? <HeadlineRibbon text={creator.headline} /> : null}
-        corner={like && <LikeButton label="photo" onPress={() => like('photo')} />}>
-        <View style={{ gap: 5 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <Text variant="hero" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {creator.name}
-            </Text>
-            {creator.verificationTier >= 2 && <Icon name="verified" size={22} color={colors.accent} />}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.like }} />
-            <Text variant="caption" color={colors.ink}>
-              {roleLine(creator)}
-            </Text>
-          </View>
-          {followers > 0 && (
-            <Text variant="bodyStrong" color={colors.ink}>
-              {compactCount(followers)} followers
-            </Text>
-          )}
-          <View style={{ flexDirection: 'row', gap: space.sm, marginVertical: 2 }}>
-            <MatchPill score={match.score} />
-          </View>
-          <Detail icon={match.remote ? 'globe' : 'location'} text={match.remote ? `${townName(creator.townId)}, works online` : `${townName(creator.townId)}, ${match.band.label.toLowerCase()}`} />
-          <Detail icon="rupee" text={`Open to: ${describe.terms(creator)}`} />
-          <View style={{ marginTop: 4 }}>
-            <Pill label={describe.intention(creator)} color={colors.like} background="rgba(47,203,134,0.28)" />
-          </View>
-        </View>
-      </PhotoHero>
-
-      <View style={{ paddingHorizontal: space.md, gap: space.md }}>
-        <ProfileSections creator={creator} match={match} onLike={like} mediaEnabled={controls.active} />
-        <Button label="Open full profile" variant="secondary" onPress={() => router.push(`/creator/${creator.id}`)} />
-      </View>
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      <ScrollView ref={scroll} showsVerticalScrollIndicator={false} scrollEnabled={active} scrollEventThrottle={32} onScroll={(e) => active && onScroll(e.nativeEvent.contentOffset.y)} contentContainerStyle={{ paddingBottom: 100, gap: space.md }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Read ${firstName(creator.name)}’s profile`} onPress={() => scroll.current?.scrollTo({ y: height + space.md, animated: true })}>
+          <PhotoHero creator={creator} match={match} height={height} bottom={104} style={{ borderRadius: radius.xl }} />
+        </Pressable>
+        <ProfileSections creator={creator} match={match} onLike={active ? onLike : undefined} mediaEnabled={active} />
+      </ScrollView>
+      {reading && <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0)', colors.bg]} locations={[0, 0.7]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }} />}
+      <SkipOrConnect name={firstName(creator.name)} onSkip={() => onSwipe('left')} onConnect={() => onSwipe('right')} />
+    </View>
   );
 }
 
-function Detail({ icon, text }: { icon: IconName; text: string }) {
+const shadow = { boxShadow: '0 3px 14px rgba(0,0,0,0.2)' };
+
+/** The two answers, floating at the bottom. Also used on a full profile. */
+export function SkipOrConnect({ name, onSkip, onConnect, bottom = 20, inset = 20 }: { name: string; onSkip: () => void; onConnect: () => void; bottom?: number; inset?: number }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Icon name={icon} size={14} color={colors.inkMuted} />
-      <Text variant="caption" color={colors.ink} numberOfLines={1}>
-        {text}
-      </Text>
+    <View style={{ position: 'absolute', left: inset, right: inset, bottom, flexDirection: 'row', gap: space.md }}>
+      <IconButton icon="close" label={`Skip ${name}`} size={64} background={colors.bg} onPress={onSkip} style={shadow} />
+      <Button label="Connect" icon="connect" variant="pop" onPress={onConnect} style={[{ flex: 1, minHeight: 64 }, shadow]} />
     </View>
   );
 }

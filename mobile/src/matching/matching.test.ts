@@ -114,7 +114,7 @@ describe('fairness and explanations', () => {
     const ranked = rankCandidates(host, SAMPLE_CREATORS, { includeRemote: false });
     assert.ok(ranked.length > 0);
     for (const m of ranked) assert.ok(m.reasons.length >= 2, m.creator.name);
-    assert.match(ranked[0].reasons[0], /Videographer/);
+    assert.deepEqual(ranked[0].reasons[0], { signal: 'role', text: 'Shoots video, which you need' });
   });
 
   it('is deterministic', () => {

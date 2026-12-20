@@ -2,7 +2,7 @@
  * Touch and media basics shared by every screen.
  *
  * - PressableScale: every tappable thing sinks a little under your finger.
- * - Photo: a remote picture that fades in and is cached on the phone.
+ * - Photo: a picture that fades in and is cached on the phone.
  * - PhotoFade: the dark gradient at the bottom of a photo, so white text
  *   on top of it is always readable.
  */
@@ -11,6 +11,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+
+import { API_URL } from '@/api/client';
 
 import { colors, springs } from './theme';
 
@@ -39,12 +41,14 @@ export function PressableScale({ style, scaleTo = 0.96, onPressIn, onPressOut, d
   );
 }
 
-/** A remote photo, cached and faded in. */
-export function Photo({ uri, style }: { uri: string; style?: StyleProp<ImageStyle> }) {
-  return <Image source={{ uri }} style={[{ backgroundColor: colors.surfaceAlt }, style]} contentFit="cover" transition={200} cachePolicy="memory-disk" />;
+/** Cropped towards the top, where faces are. `source` is an address, a path on our server, or a bundled picture. */
+export function Photo({ source, style }: { source: string | number; style?: StyleProp<ImageStyle> }) {
+  const src = typeof source !== 'string' ? source : // bundled: a number on phones, an object on web
+    { uri: source.startsWith('/v1/') ? API_URL + source : source };
+  return <Image source={src} style={[{ backgroundColor: colors.tint }, style]} contentFit="cover" contentPosition={{ top: '20%', left: '50%' }} transition={200} cachePolicy="memory-disk" />;
 }
 
 /** Bottom-up dark fade over a photo. `height` is how far up it reaches. */
-export function PhotoFade({ height, to = colors.bg }: { height: number | `${number}%`; to?: string }) {
-  return <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)', to]} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height }} />;
+export function PhotoFade({ height }: { height: number | `${number}%` }) {
+  return <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', colors.photoShade]} locations={[0, 0.75]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height }} />;
 }

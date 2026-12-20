@@ -3,10 +3,11 @@
  *
  * Expo Router turns files in src/app into screens. Route files stay thin:
  * they only import a screen from src/features. This file sets up the app
- * state (session, profile, activity), gestures, and the navigation
+ * state (session, profile, activity, discover), gestures, and the navigation
  * structure. Guards send you to sign-in when signed out, to onboarding when
  * signed in without a profile, and to the tabs otherwise.
  */
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -15,18 +16,28 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { errorMessage } from '@/api/messages';
 import { ActivityProvider, useActivity } from '@/state/activity';
+import { DiscoverProvider } from '@/state/discover';
 import { ProfileProvider, useProfile } from '@/state/profile';
 import { SessionProvider, useSession } from '@/state/session';
-import { Button, colors, EmptyState, Screen, space } from '@/ui';
+import { Button, colors, EmptyState, Screen } from '@/ui';
 
-// Keep the splash screen up until saved data has loaded.
+// Keep the splash screen up until the fonts and saved data have loaded.
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const session = useSession();
   const profile = useProfile();
   const activity = useActivity();
-  const ready = session.status !== 'loading' && profile.ready && activity.ready;
+  const [fontsLoaded, fontError] = useFonts({
+    // Anek with fixed line heights (assets/fonts/fix-metrics.py), or iPhones cut the tops off text.
+    AnekDevanagari_400Regular: require('../../assets/fonts/AnekDevanagari_400Regular.ttf'),
+    AnekDevanagari_500Medium: require('../../assets/fonts/AnekDevanagari_500Medium.ttf'),
+    AnekDevanagari_600SemiBold: require('../../assets/fonts/AnekDevanagari_600SemiBold.ttf'),
+    AnekDevanagari_700Bold: require('../../assets/fonts/AnekDevanagari_700Bold.ttf'),
+    AnekGujarati_700Bold: require('../../assets/fonts/AnekGujarati_700Bold.ttf'),
+  });
+  // A font that fails to load is no reason to keep people out: the phone's own font takes over.
+  const ready = (fontsLoaded || fontError !== null) && session.status !== 'loading' && profile.ready && activity.ready;
   const signedIn = session.status === 'signedIn';
 
   useEffect(() => {
@@ -37,7 +48,7 @@ function RootNavigator() {
 
   if (signedIn && profile.loadError) {
     return (
-      <Screen edges={['top', 'bottom']} style={{ justifyContent: 'center', padding: space.xl }}>
+      <Screen edges={['top', 'bottom']}>
         <EmptyState icon="refresh" title="Couldn’t load your profile" body={errorMessage(profile.loadError)} action={<Button label="Try again" onPress={profile.retry} />} />
       </Screen>
     );
@@ -68,8 +79,10 @@ export default function RootLayout() {
       <SessionProvider>
         <ProfileProvider>
           <ActivityProvider>
-            <StatusBar style="light" />
-            <RootNavigator />
+            <DiscoverProvider>
+              <StatusBar style="dark" />
+              <RootNavigator />
+            </DiscoverProvider>
           </ActivityProvider>
         </ProfileProvider>
       </SessionProvider>

@@ -1,91 +1,45 @@
 /**
- * SAMPLE DATA for the Posts tab (board, feed, events) and the conversations
- * you already have when the app first opens. Fictional.
+ * SAMPLE DATA for the Board tab (projects and events). Fictional. Photos are
+ * free Unsplash pictures (unsplash.com/license).
  */
 import type { RoleId, TermId } from '../domain/taxonomy';
+import { getCreator, sampleId } from './sample-creators';
 
-/** A project ask on the community board (Inthecircle-style board). */
-export type BoardPost = {
+type Post = {
   id: string;
+  title: string;
+  photo: string;
+  date: Date;
+  /** Time of day, or how often. */
+  when: string;
+  hubId: string;
+  /** Who posted it or hosts it. */
   authorId: string;
-  title: string;
-  body: string;
-  needs: RoleId[];
-  when: string;
-  hubId: string;
-  terms: TermId;
 };
 
-/** A finished collab shared to the feed (Instagram-style). */
-export type FeedPost = {
-  id: string;
-  authorIds: [string, string];
-  caption: string;
-  likes: number;
-  postedAgo: string;
-  reelUrl?: string;
-};
+/** Someone is looking for people to make something with. */
+export type Project = Post & { kind: 'project'; body: string; needs: RoleId[]; terms: TermId };
 
-/** A meetup at a public hub (Inthecircle-style events). */
-export type CommunityEvent = {
-  id: string;
-  title: string;
-  when: string;
-  hubId: string;
-  hostId: string;
-  going: number;
-  spots: number;
-};
+/** A meetup at a public hub. */
+export type CommunityEvent = Post & { kind: 'event'; going: number; spots: number };
+
+export type BoardPost = Project | CommunityEvent;
+
+/** The next such weekday (0 = Sunday), so the samples never look out of date. */
+function next(weekday: number): Date {
+  const d = new Date();
+  d.setDate(d.getDate() + (((weekday - d.getDay() + 7) % 7) || 7));
+  return d;
+}
+
+const photoOf = (person: number, n: number) => getCreator(sampleId(person))!.photos![n];
 
 export const BOARD_POSTS: BoardPost[] = [
-  {
-    id: 'p1', authorId: 'c06', title: 'Videographer for a Sarafa night food walk',
-    body: '3-hour shoot, 6 reels. I handle the food and talking, you handle the frames.',
-    needs: ['videographer'], when: 'Sat, 9:30 pm', hubId: 'sarafa', terms: 'barter',
-  },
-  {
-    id: 'p2', authorId: 'c05', title: 'Dancer for a Kabir bhajan music video',
-    body: 'Folk-fusion track, 4 minutes. Looking for a contemporary or folk dancer.',
-    needs: ['dancer', 'videographer'], when: 'Next Sunday, morning', hubId: 'tekri', terms: 'skillSwap',
-  },
-  {
-    id: 'p3', authorId: 'c12', title: 'Editor for a weekly campus interview show',
-    body: '8 episodes, 60–90 seconds each. Paid per episode, steady work.',
-    needs: ['editor'], when: 'Weekly, from Jan', hubId: 'davv', terms: 'paid',
-  },
-  {
-    id: 'p4', authorId: 'c19', title: 'Photographer for a 90-day transformation',
-    body: 'One shoot a week at Regional Park, 6:30 am. Before/after portraits.',
-    needs: ['photographer'], when: 'Mondays, 6:30 am', hubId: 'regional-park', terms: 'barter',
-  },
-];
-
-export const FEED_POSTS: FeedPost[] = [
-  { id: 'f1', authorIds: ['c06', 'c01'], caption: 'Sarafa after midnight: 6 stalls, 1 night, 0 retakes.', likes: 1240, postedAgo: '2h', reelUrl: 'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4' },
-  { id: 'f2', authorIds: ['c04', 'c05'], caption: 'Kathak to a Malwa bhajan. Our first collab, shot at Tekri.', likes: 860, postedAgo: '1d' },
-  { id: 'f3', authorIds: ['c10', 'c02'], caption: '60-second English lessons, now edited like trailers.', likes: 2310, postedAgo: '3d' },
-];
-
-export const EVENTS: CommunityEvent[] = [
-  { id: 'e1', title: 'Creator chai meetup', when: 'Sat 14 Dec, 5:00 pm', hubId: 'rajwada', hostId: 'c12', going: 18, spots: 30 },
-  { id: 'e2', title: 'Golden-hour photo walk', when: 'Sun 15 Dec, 6:15 am', hubId: 'regional-park', hostId: 'c07', going: 9, spots: 15 },
-  { id: 'e3', title: 'Reels editing jam (bring a laptop)', when: 'Wed 18 Dec, 7:00 pm', hubId: 'davv', hostId: 'c02', going: 22, spots: 25 },
-];
-
-/** Conversations that already exist on first launch, so Rooms isn't empty. */
-export const SEED_CHATS: { creatorId: string; messages: { from: 'me' | 'them'; text: string; minutesAgo: number }[] }[] = [
-  {
-    creatorId: 'c10',
-    messages: [
-      { from: 'them', text: 'Hi! Loved your profile. Could you edit a 60-second lesson this week?', minutesAgo: 300 },
-      { from: 'me', text: 'Yes! Send me the raw footage.', minutesAgo: 280 },
-      { from: 'them', text: 'Uploading tonight. Can we meet at DAVV on Thursday to plan the series?', minutesAgo: 25 },
-    ],
-  },
-  {
-    creatorId: 'c17',
-    messages: [
-      { from: 'me', text: 'Hey Aditya, would you be up for a food B-roll shoot?', minutesAgo: 1440 },
-    ],
-  },
+  { kind: 'project', id: 'p1', authorId: sampleId(6), title: 'Sarafa night food walk', body: 'Three hours, six reels. I do the talking, you shoot.', needs: ['videographer'], photo: photoOf(6, 1), date: next(6), when: '9:30 pm', hubId: 'sarafa', terms: 'barter' },
+  { kind: 'event', id: 'e1', authorId: sampleId(12), title: 'Creator chai meetup', photo: photoOf(12, 1), date: next(6), when: '5 pm', hubId: 'rajwada', going: 18, spots: 30 },
+  { kind: 'project', id: 'p2', authorId: sampleId(5), title: 'Kabir bhajan music video', body: 'Folk-fusion track, four minutes. Contemporary or folk, both work.', needs: ['dancer', 'videographer'], photo: photoOf(5, 1), date: next(0), when: '7 am', hubId: 'tekri', terms: 'skillSwap' },
+  { kind: 'project', id: 'p3', authorId: sampleId(12), title: 'Campus interview show', body: 'Eight episodes, about a minute each. Paid per episode.', needs: ['editor'], photo: photoOf(10, 1), date: next(1), when: 'Every week', hubId: 'davv', terms: 'paid' },
+  { kind: 'event', id: 'e2', authorId: sampleId(7), title: 'Golden-hour photo walk', photo: photoOf(7, 1), date: next(0), when: '6:15 am', hubId: 'regional-park', going: 9, spots: 15 },
+  { kind: 'project', id: 'p4', authorId: sampleId(19), title: '90 days of training, in photos', body: 'One short shoot a week, before work.', needs: ['photographer'], photo: photoOf(19, 1), date: next(1), when: 'Mondays, 6:30 am', hubId: 'regional-park', terms: 'barter' },
+  { kind: 'event', id: 'e3', authorId: sampleId(2), title: 'Reels editing jam', photo: photoOf(2, 1), date: next(3), when: '7 pm, bring a laptop', hubId: 'davv', going: 22, spots: 25 },
 ];

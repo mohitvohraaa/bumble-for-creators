@@ -4,7 +4,7 @@
  * - Loaded from GET /v1/me after sign-in. Must be online (v1 decision).
  * - save(): the whole profile (end of onboarding) → PUT, waits for the server.
  * - update(): one change → shown at once, sent with PATCH; rolled back if the server refuses.
- * - The voice prompt and selfie stay on this phone until media upload exists.
+ * - The voice prompt and selfie stay on this phone (only photos are uploaded).
  * - A profile saved on the phone before sign-in existed is uploaded once.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -25,7 +25,7 @@ type Media = Pick<MyProfile, 'voice' | 'selfie'>;
 /** Fields the server stores. Anything else (media, server-only fields) is never sent. */
 const SERVER_FIELDS = [
   'name', 'roles', 'lookingFor', 'townId', 'radiusKm', 'languages', 'terms', 'openToOnline',
-  'intention', 'availability', 'skills', 'credits', 'prompts', 'preferences', 'hiddenWords',
+  'intention', 'availability', 'skills', 'credits', 'prompts', 'photos', 'preferences', 'hiddenWords',
 ] as const satisfies readonly (keyof MyProfile)[];
 
 function pickServerFields(p: Partial<MyProfile>) {
@@ -39,6 +39,8 @@ type ProfileState = {
   loadError: unknown;
   retry: () => void;
   me: MyProfile | null;
+  /** Goes up each time the server has saved a change, so Discover can reload. */
+  version: number;
   /** Last failed background update, for a toast or banner. */
   syncError: unknown;
   save: (me: MyProfile) => Promise<void>;
@@ -55,6 +57,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [syncError, setSyncError] = useState<unknown>(null);
+  const [version, setVersion] = useState(0);
   const key = `${status}:${attempt}`;
 
   useEffect(() => {
@@ -104,10 +107,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const save = useCallback(
     async (next: MyProfile) => {
-      // 18+ was confirmed on the sign-in screen, before an account could exist.
+      // Onboarding has checked the birthday: nobody under 18 gets here.
       const { profile } = await request<{ profile: MyProfile }>('PUT', '/v1/me/profile', { ...pickServerFields(next), adultConfirmed: true });
       saveMedia(next);
       setMe(() => ({ ...profile, voice: next.voice, selfie: next.selfie }));
+      setVersion((n) => n + 1);
     },
     [saveMedia, setMe],
   );
@@ -122,19 +126,22 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       if ('voice' in patch || 'selfie' in patch) saveMedia(next);
       const serverPatch = pickServerFields(patch);
       if (Object.keys(serverPatch).length === 0) return;
-      request('PATCH', '/v1/me/profile', serverPatch).catch((err) => {
-        // Roll back only the fields this update touched, keeping any newer edits.
-        const restore = Object.fromEntries(Object.keys(serverPatch).map((k) => [k, before[k as keyof MyProfile]]));
-        setMe((cur) => (cur ? { ...cur, ...restore } : cur));
-        setSyncError(err);
-      });
+      request('PATCH', '/v1/me/profile', serverPatch).then(
+        () => setVersion((n) => n + 1),
+        (err) => {
+          // Roll back only the fields this update touched, keeping any newer edits.
+          const restore = Object.fromEntries(Object.keys(serverPatch).map((k) => [k, before[k as keyof MyProfile]]));
+          setMe((cur) => (cur ? { ...cur, ...restore } : cur));
+          setSyncError(err);
+        },
+      );
     },
     [me, saveMedia, setMe],
   );
 
   const value = useMemo<ProfileState>(
-    () => ({ ready, loadError: current?.error ?? null, retry: () => setAttempt((n) => n + 1), me, syncError, save, update }),
-    [ready, current, me, syncError, save, update],
+    () => ({ ready, loadError: current?.error ?? null, retry: () => setAttempt((n) => n + 1), me, version, syncError, save, update }),
+    [ready, current, me, version, syncError, save, update],
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

@@ -11,6 +11,7 @@ import {
   emptyState,
   like,
   matchRows,
+  mergeMatches,
   pass,
   pendingRequests,
   resetPasses,
@@ -86,5 +87,28 @@ describe('undo', () => {
   it('a like cannot be undone', () => {
     const liked = like(emptyState(), stranger, {}, 1).state;
     assert.equal(undoPass(liked, stranger.id).decisions[stranger.id], 'like');
+  });
+});
+
+describe('syncing with the server', () => {
+  it('queues every swipe in order, with the note', () => {
+    let state = pass(emptyState(), stranger.id);
+    state = undoPass(state, stranger.id);
+    state = like(state, stranger, { section: 'reel', note: 'Hi' }, 1).state;
+    state = resetPasses(state);
+    assert.deepEqual(state.outbox, [
+      { action: 'pass', targetId: stranger.id },
+      { action: 'undo', targetId: stranger.id },
+      { action: 'like', targetId: stranger.id, section: 'reel', note: 'Hi' },
+      { action: 'reset' },
+    ]);
+  });
+
+  it('adds a match made on the server once, and keeps chats you already have', () => {
+    const matches = [{ creator: stranger, matchedAt: '2026-12-20T10:00:00Z' }];
+    let state = mergeMatches(like(emptyState(), stranger, {}, 1).state, matches);
+    assert.equal(state.matches[stranger.id].createdAt, Date.parse('2026-12-20T10:00:00Z'));
+    state = sendMessage(state, stranger.id, 'Hello', 2);
+    assert.deepEqual(mergeMatches(state, matches), state);
   });
 });

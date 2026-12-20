@@ -47,6 +47,8 @@ export const ProfileFields = z.strictObject({
     .refine((ps) => new Set(ps.map((p) => p.promptId)).size === ps.length, 'Each prompt only once'),
   preferences: z.strictObject({ verifiedOnly: z.boolean(), includeOnline: z.boolean() }),
   hiddenWords: uniqueList(z.string().trim().min(1).max(30), 0, 50),
+  /** Paths returned by POST /v1/me/photos, cover first. */
+  photos: uniqueList(z.string().regex(/^\/v1\/photos\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/), 0, 6).optional(),
 });
 
 /** PUT: the whole profile, plus the 18+ confirmation (ADR-005). */

@@ -82,7 +82,10 @@ export type MyProfile = Seeker & {
   skills: SkillId[];
   credits: Credit[];
   prompts: PromptAnswer[];
+  /** Uploaded photos, first one is the cover. */
+  photos: string[];
   voice?: { promptId: PromptId; uri: string; seconds: number };
+  /** Only for checking it's you. Never shown to others. */
   selfie?: { uri: string; status: 'pending' };
   preferences: { verifiedOnly: boolean; includeOnline: boolean };
   hiddenWords: string[];
