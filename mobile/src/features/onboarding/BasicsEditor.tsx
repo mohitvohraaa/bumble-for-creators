@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { PLACES } from '@/domain/places';
+import { getPlace, type Place, placeArea, POPULAR_PLACE_IDS, searchPlaces } from '@/domain/places';
 import {
   AVAILABILITY,
   AVAILABILITY_IDS,
@@ -23,7 +23,7 @@ import {
 } from '@/domain/taxonomy';
 import type { MyProfile } from '@/domain/types';
 import { describe, townName } from '@/features/creator/format';
-import { Button, Card, Chip, ChipGroup, colors, Divider, font, Icon, ListRow, PressableScale, radius, Sheet, StopSlider, Text, TextField, ToggleRow, type IconName } from '@/ui';
+import { Button, Card, Chip, ChipGroup, colors, Divider, font, Icon, ListRow, PressableScale, radius, SectionLabel, Sheet, StopSlider, Text, TextField, ToggleRow, type IconName } from '@/ui';
 
 import { locateTown, type LocateResult } from './locate';
 import { RoleTiles } from './RoleTiles';
@@ -92,18 +92,23 @@ export function IntentionField({ value, onChange, label }: FieldProps) {
 
 /** What to say when "Use my current location" can't pick a town. */
 const LOCATE_NOTES: Record<Exclude<LocateResult['kind'], 'found'>, string> = {
-  outside: 'You’re not near a town we cover yet. Pick the nearest one below.',
+  outside: 'We couldn’t match your location to a town. Search for it below.',
   denied: 'Location access is off for Velora. Search your town below, or allow it in Settings.',
   off: 'Your phone’s location is switched off. Turn it on, or search your town below.',
   failed: 'We couldn’t find your location. Search your town below.',
 };
 
+/**
+ * Pick your town, Bumble/Hinge style: one tap to use your current location,
+ * or search any town in India. Before you type, popular cities are listed
+ * (with your town first). Only the town is saved, never your exact spot.
+ */
 export function TownField({ value, onChange }: FieldProps) {
   const [query, setQuery] = useState('');
   const [locating, setLocating] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const q = query.trim().toLowerCase();
-  const found = PLACES.filter((p) => p.name.toLowerCase().includes(q) || p.nameLocal.includes(q));
+  const searching = query.trim() !== '';
+  const shown = searching ? searchPlaces(query) : popularWith(value.townId);
 
   async function pickFromLocation() {
     setLocating(true);
@@ -113,7 +118,7 @@ export function TownField({ value, onChange }: FieldProps) {
     if (result.kind === 'found') {
       onChange({ townId: result.townId });
       setQuery('');
-      setNote(`Picked ${townName(result.townId)} from your location.`);
+      setNote(`You’re in ${townName(result.townId)}. Not right? Search below.`);
     } else {
       setNote(LOCATE_NOTES[result.kind]);
     }
@@ -122,20 +127,38 @@ export function TownField({ value, onChange }: FieldProps) {
   return (
     <>
       <View style={{ gap: 8 }}>
-        <Button variant="tint" small icon="location" label={locating ? 'Finding your town…' : 'Use my current location'} onPress={pickFromLocation} disabled={locating} />
+        <Button
+          variant={value.townId ? 'tint' : 'primary'}
+          small
+          icon="location"
+          label={locating ? 'Finding your town…' : 'Use my current location'}
+          onPress={pickFromLocation}
+          disabled={locating}
+        />
         {note && <Text color={colors.inkMuted}>{note}</Text>}
       </View>
       <View>
-        <TextField icon="search" placeholder="Search your town" accessibilityLabel="Search your town" value={query} onChangeText={setQuery} autoCorrect={false} />
-        {found.map((p) => {
+        <TextField icon="search" placeholder="Search any town or city" accessibilityLabel="Search any town or city" value={query} onChangeText={setQuery} autoCorrect={false} />
+        {!searching && <SectionLabel style={{ marginTop: 16, marginBottom: 2 }}>Popular cities</SectionLabel>}
+        {shown.map((p) => {
           const on = p.id === value.townId;
           return (
             <View key={p.id}>
-              <PressableScale accessibilityRole="radio" accessibilityState={{ checked: on }} scaleTo={0.98} onPress={() => onChange({ townId: p.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 60 }}>
-                <Text variant="heading">{p.name}</Text>
-                <Text color={colors.inkMuted} style={{ flex: 1, fontSize: 19, lineHeight: 28 }}>
-                  {p.nameLocal}
-                </Text>
+              <PressableScale
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`${p.name}, ${placeArea(p)}`}
+                scaleTo={0.98}
+                onPress={() => onChange({ townId: p.id })}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Text variant="heading" numberOfLines={1}>
+                    {p.name}
+                  </Text>
+                  <Text variant="caption" color={colors.inkMuted} numberOfLines={1}>
+                    {placeArea(p)}
+                  </Text>
+                </View>
                 {on && (
                   <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
                     <Icon name="check" size={18} color={colors.onAccent} />
@@ -146,15 +169,21 @@ export function TownField({ value, onChange }: FieldProps) {
             </View>
           );
         })}
-        {found.length === 0 && (
+        {searching && shown.length === 0 && (
           <Text color={colors.inkMuted} style={{ paddingVertical: 18 }}>
-            We’re not in that town yet. Pick the nearest one for now.
+            No town called “{query.trim()}”. Check the spelling, or pick the nearest bigger town.
           </Text>
         )}
       </View>
       <DistanceCard value={value.radiusKm} onChange={(radiusKm) => onChange({ radiusKm })} />
     </>
   );
+}
+
+/** Popular cities, with your own town first when it isn't one of them. */
+function popularWith(townId: string): Place[] {
+  const popular = POPULAR_PLACE_IDS.map(getPlace);
+  return townId && !POPULAR_PLACE_IDS.includes(townId) ? [getPlace(townId), ...popular] : popular;
 }
 
 function DistanceCard({ value, onChange }: { value: number; onChange: (km: number) => void }) {

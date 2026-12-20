@@ -5,7 +5,7 @@
  * kilometres. Exact numbers let an attacker triangulate where someone lives
  * by checking the distance from several points.
  */
-import { getPlace, PLACES } from '../domain/places';
+import { getPlace, type Place, PLACES } from '../domain/places';
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -31,18 +31,43 @@ export function distanceKm(fromTownId: string, toTownId: string): number {
 export const NEAREST_TOWN_MAX_KM = 40;
 
 /**
- * The town we cover that is closest to a GPS reading, or null when every
- * town is further than `maxKm` (the person is outside the areas we cover).
- * Used only to suggest a town: the reading itself is never stored (ADR-003).
+ * The town a GPS reading is most likely "in", or null when every town is
+ * further than `maxKm`. Used only to suggest a town: the reading itself is
+ * never stored (ADR-003).
+ *
+ * The closest town centre is often a small village on the edge of a city
+ * (Cyber City in Gurugram is closer to a Delhi village than to Gurugram's
+ * centre), so bigger towns count as closer: distance is divided by
+ * 1 + log10(population / 1000). A town of 1 lakh counts as 3× closer, 10 lakh 4×.
  */
 export function nearestTown(point: Point, maxKm = NEAREST_TOWN_MAX_KM): { townId: string; km: number } | null {
-  let best: { townId: string; km: number } | null = null;
+  type Candidate = { place: Place; km: number; weighted: number };
+  let best: Candidate | null = null;
+  let bestBig: Candidate | null = null;
+  let insideMetro = false;
   for (const place of PLACES) {
     const km = haversineKm(point, place);
-    if (km <= maxKm && (!best || km < best.km)) best = { townId: place.id, km };
+    if (km > maxKm) continue;
+    const weighted = km / (1 + Math.log10(Math.max(place.population, 1000) / 1000));
+    if (!best || weighted < best.weighted) best = { place, km, weighted };
+    if (place.population >= CITY_MIN_POPULATION && (!bestBig || weighted < bestBig.weighted)) bestBig = { place, km, weighted };
+    if (place.population >= METRO_MIN_POPULATION && km <= metroRadiusKm(place.population)) insideMetro = true;
   }
-  return best;
+  if (!best) return null;
+  // Inside a big city, old villages and small neighbourhoods don't count as towns:
+  // Saket is "Delhi" and Sector 18 is "Noida", not the village next door.
+  const pick = insideMetro && bestBig && best.place.population < SMALL_TOWN_MAX_POPULATION ? bestBig : best;
+  return { townId: pick.place.id, km: pick.km };
 }
+
+/** Within reach of a city this big, small places give way to real towns. */
+const METRO_MIN_POPULATION = 1_000_000;
+/** "Small" includes towns with unknown population (0). */
+const SMALL_TOWN_MAX_POPULATION = 100_000;
+/** Inside a big city's reach, a small place gives way to the best town at least this big. */
+const CITY_MIN_POPULATION = 250_000;
+/** How far a big city reaches: about 10 km for 10 lakh people, 20 km for 1 crore. */
+const metroRadiusKm = (population: number) => 10 * Math.log10(population / 100_000);
 
 export type DistanceBand = {
   id: 'same-town' | 'near' | 'region' | 'far';

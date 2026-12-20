@@ -135,9 +135,20 @@ describe('nearest town from a GPS reading', () => {
     assert.equal(nearestTown({ lat: 22.56, lng: 75.76 })?.townId, 'mhow');
   });
 
-  it('returns nothing outside the areas we cover', () => {
-    // Gurugram is hundreds of km from every sample town.
-    assert.equal(nearestTown({ lat: 28.4595, lng: 77.0266 }), null);
+  it('works anywhere in India', () => {
+    // Cyber City, Gurugram: a small Delhi village is closer, but you're in Gurugram.
+    assert.equal(nearestTown({ lat: 28.495, lng: 77.089 })?.townId, 'gurugram');
+    // Sector 62, Noida: Delhi is bigger, but Noida is much closer.
+    assert.equal(nearestTown({ lat: 28.62, lng: 77.36 })?.townId, 'noida');
+    // Saket: an old urban village is closest, but you're in Delhi.
+    assert.equal(nearestTown({ lat: 28.5245, lng: 77.2066 })?.townId, 'delhi');
+    // Sector 18, Noida: inside Delhi's reach, but Noida is the town.
+    assert.equal(nearestTown({ lat: 28.5706, lng: 77.3218 })?.townId, 'noida');
+  });
+
+  it('returns nothing far from every town', () => {
+    // Out in the Arabian Sea.
+    assert.equal(nearestTown({ lat: 15, lng: 65 }), null);
   });
 
   it('never picks a town further than the limit', () => {
