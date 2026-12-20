@@ -113,7 +113,7 @@ export const profiles = pgTable(
     preferences: jsonb('preferences').$type<Preferences>().notNull().default({ verifiedOnly: false, includeOnline: true }),
     /** Private: never returned to other users. */
     hiddenWords: text('hidden_words').array().notNull().default(sql`'{}'::text[]`),
-    verificationTier: smallint('verification_tier').notNull().default(1),
+    verificationTier: smallint('verification_tier').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: ts('updated_at').notNull().defaultNow(),
   },

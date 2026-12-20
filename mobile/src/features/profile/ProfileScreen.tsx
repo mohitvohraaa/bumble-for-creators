@@ -65,6 +65,7 @@ export function ProfileScreen() {
   const requests = Object.keys(activity.state.decisions).filter((id) => activity.state.decisions[id] === 'like' && !activity.state.matches[id]).length;
   const [word, setWord] = useState('');
   const prefs = me.preferences;
+  const phoneVerified = (me.verificationTier ?? 0) >= 1;
 
   const addWord = () => {
     const w = word.trim().toLowerCase();
@@ -106,7 +107,7 @@ export function ProfileScreen() {
         </View>
 
         <Section title="Verification">
-          <Badge icon="phone" label="Phone number" status="Comes with sign-in (not built yet)" done={false} />
+          <Badge icon="phone" label="Phone number" status={phoneVerified ? 'Verified' : 'Not added. You signed in with Google.'} done={phoneVerified} />
           <Divider />
           <Badge icon="link" label="Instagram or YouTube" status="Link an account to show your followers (coming soon)" done={false} />
           <Divider />

@@ -39,14 +39,21 @@ export async function getMe(db: Db, userId: string) {
 /** Create or fully replace the profile: one upsert, one round trip. */
 export async function putProfile(db: Db, userId: string, input: ProfileInput, now: Date) {
   return db.transaction(async (tx) => {
-    await tx
+    const [user] = await tx
       .update(users)
       .set({ adultConfirmedAt: sql`coalesce(${users.adultConfirmedAt}, ${now})` })
-      .where(eq(users.id, userId));
+      .where(eq(users.id, userId))
+      .returning({ phone: users.phoneE164 });
     const values = { headline: null, bio: '', ...input, updatedAt: now };
     const [row] = await tx
       .insert(profiles)
-      .values({ userId, ...values, createdAt: now })
+      .values({
+        userId,
+        ...values,
+        // A stored phone number was proven with a code. Google users have none, so they start unverified.
+        verificationTier: user?.phone ? 1 : 0,
+        createdAt: now,
+      })
       .onConflictDoUpdate({ target: profiles.userId, set: values })
       .returning();
     if (!row) throw new Error('profile upsert failed');
