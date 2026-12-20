@@ -25,6 +25,7 @@ import type { MyProfile } from '@/domain/types';
 import { describe, townName } from '@/features/creator/format';
 import { Button, Card, Chip, ChipGroup, colors, Divider, font, Icon, ListRow, PressableScale, radius, Sheet, StopSlider, Text, TextField, ToggleRow, type IconName } from '@/ui';
 
+import { locateTown, type LocateResult } from './locate';
 import { RoleTiles } from './RoleTiles';
 
 export type Basics = Pick<MyProfile, 'roles' | 'lookingFor' | 'intention' | 'townId' | 'radiusKm' | 'languages' | 'terms' | 'availability' | 'openToOnline'>;
@@ -89,12 +90,41 @@ export function IntentionField({ value, onChange, label }: FieldProps) {
   );
 }
 
+/** What to say when "Use my current location" can't pick a town. */
+const LOCATE_NOTES: Record<Exclude<LocateResult['kind'], 'found'>, string> = {
+  outside: 'You’re not near a town we cover yet. Pick the nearest one below.',
+  denied: 'Location access is off for Velora. Search your town below, or allow it in Settings.',
+  off: 'Your phone’s location is switched off. Turn it on, or search your town below.',
+  failed: 'We couldn’t find your location. Search your town below.',
+};
+
 export function TownField({ value, onChange }: FieldProps) {
   const [query, setQuery] = useState('');
+  const [locating, setLocating] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const q = query.trim().toLowerCase();
   const found = PLACES.filter((p) => p.name.toLowerCase().includes(q) || p.nameLocal.includes(q));
+
+  async function pickFromLocation() {
+    setLocating(true);
+    setNote(null);
+    const result = await locateTown();
+    setLocating(false);
+    if (result.kind === 'found') {
+      onChange({ townId: result.townId });
+      setQuery('');
+      setNote(`Picked ${townName(result.townId)} from your location.`);
+    } else {
+      setNote(LOCATE_NOTES[result.kind]);
+    }
+  }
+
   return (
     <>
+      <View style={{ gap: 8 }}>
+        <Button variant="tint" small icon="location" label={locating ? 'Finding your town…' : 'Use my current location'} onPress={pickFromLocation} disabled={locating} />
+        {note && <Text color={colors.inkMuted}>{note}</Text>}
+      </View>
       <View>
         <TextField icon="search" placeholder="Search your town" accessibilityLabel="Search your town" value={query} onChangeText={setQuery} autoCorrect={false} />
         {found.map((p) => {

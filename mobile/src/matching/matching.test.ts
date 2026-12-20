@@ -9,7 +9,7 @@ import { describe, it } from 'node:test';
 import { SAMPLE_CREATORS } from '../data/sample-creators';
 import type { Creator, Seeker } from '../domain/types';
 import { complementStrength, suggestPartnerRoles } from './complements';
-import { distanceBand, distanceKm } from './geo';
+import { distanceBand, distanceKm, NEAREST_TOWN_MAX_KM, nearestTown } from './geo';
 import { NEWCOMER_FLOOR, rankCandidates, scoreCandidate } from './score';
 
 const host: Seeker = {
@@ -121,5 +121,27 @@ describe('fairness and explanations', () => {
     const a = rankCandidates(host, SAMPLE_CREATORS, { includeRemote: true }).map((m) => m.creator.id);
     const b = rankCandidates(host, [...SAMPLE_CREATORS].reverse(), { includeRemote: true }).map((m) => m.creator.id);
     assert.deepEqual(a, b);
+  });
+});
+
+describe('nearest town from a GPS reading', () => {
+  it('picks the town the reading is in', () => {
+    // Rajwada, central Indore.
+    assert.equal(nearestTown({ lat: 22.7186, lng: 75.8547 })?.townId, 'indore');
+  });
+
+  it('picks the closer of two nearby towns', () => {
+    // Just outside Mhow: Indore is about 25 km away, Mhow about 1 km.
+    assert.equal(nearestTown({ lat: 22.56, lng: 75.76 })?.townId, 'mhow');
+  });
+
+  it('returns nothing outside the areas we cover', () => {
+    // Gurugram is hundreds of km from every sample town.
+    assert.equal(nearestTown({ lat: 28.4595, lng: 77.0266 }), null);
+  });
+
+  it('never picks a town further than the limit', () => {
+    const near = nearestTown({ lat: 22.9, lng: 75.6 });
+    assert.ok(near === null || near.km <= NEAREST_TOWN_MAX_KM);
   });
 });

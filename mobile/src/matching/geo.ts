@@ -5,21 +5,43 @@
  * kilometres. Exact numbers let an attacker triangulate where someone lives
  * by checking the distance from several points.
  */
-import { getPlace } from '../domain/places';
+import { getPlace, PLACES } from '../domain/places';
 
 const EARTH_RADIUS_KM = 6371;
 
-/** Great-circle distance between two town centroids (haversine formula). */
-export function distanceKm(fromTownId: string, toTownId: string): number {
-  if (fromTownId === toTownId) return 0;
-  const a = getPlace(fromTownId);
-  const b = getPlace(toTownId);
+export type Point = { lat: number; lng: number };
+
+/** Great-circle distance between two points on Earth (haversine formula). */
+export function haversineKm(a: Point, b: Point): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
   const h =
     Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
+}
+
+/** Distance between two town centroids. */
+export function distanceKm(fromTownId: string, toTownId: string): number {
+  if (fromTownId === toTownId) return 0;
+  return haversineKm(getPlace(fromTownId), getPlace(toTownId));
+}
+
+/** How far a GPS reading may be from a town's centre and still count as that town. */
+export const NEAREST_TOWN_MAX_KM = 40;
+
+/**
+ * The town we cover that is closest to a GPS reading, or null when every
+ * town is further than `maxKm` (the person is outside the areas we cover).
+ * Used only to suggest a town: the reading itself is never stored (ADR-003).
+ */
+export function nearestTown(point: Point, maxKm = NEAREST_TOWN_MAX_KM): { townId: string; km: number } | null {
+  let best: { townId: string; km: number } | null = null;
+  for (const place of PLACES) {
+    const km = haversineKm(point, place);
+    if (km <= maxKm && (!best || km < best.km)) best = { townId: place.id, km };
+  }
+  return best;
 }
 
 export type DistanceBand = {
