@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, test } from 'node:test';
 
-import { closeDb, resetDb, setup } from './helpers.ts';
+import { closeDb, resetDb, setup, supabaseToken } from './helpers.ts';
 
 after(closeDb);
 
@@ -91,6 +91,13 @@ describe('my profile', () => {
     assert.equal((await t.call('DELETE', '/v1/me', undefined, s.accessToken)).status, 204);
     assert.equal((await t.call('GET', '/v1/me', undefined, s.accessToken)).status, 404);
     assert.equal((await t.call('POST', '/v1/auth/refresh', { refreshToken: s.refreshToken })).status, 401);
+  });
+
+  test('only a phone sign-in counts as phone verified', async () => {
+    const put = (as: string) => t.call('PUT', '/v1/me/profile', { ...valid, adultConfirmed: true }, as);
+    assert.equal((await put(token)).body.profile.verificationTier, 1);
+    const google = await t.call('POST', '/v1/auth/google', { supabaseAccessToken: await supabaseToken(t.clock.t) });
+    assert.equal((await put(google.body.accessToken)).body.profile.verificationTier, 0);
   });
 
   test('a failed query never logs profile data', async (ctx) => {

@@ -56,8 +56,7 @@ export function profileAsCreator(me: MyProfile): Creator {
     platforms: [],
     completedCollabs: 0,
     responseRate: 1,
-    // Nothing is verified yet: there's no login, and the selfie is only "pending".
-    verificationTier: 0,
+    verificationTier: me.verificationTier ?? 0,
   };
 }
 

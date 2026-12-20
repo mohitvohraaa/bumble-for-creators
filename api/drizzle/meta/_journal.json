@@ -15,6 +15,13 @@
       "when": 1797066134560,
       "tag": "0001_google_identities",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797785638633,
+      "tag": "0002_verified_by_phone_only",
+      "breakpoints": true
     }
   ]
 }

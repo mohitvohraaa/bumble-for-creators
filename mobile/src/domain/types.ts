@@ -86,4 +86,6 @@ export type MyProfile = Seeker & {
   selfie?: { uri: string; status: 'pending' };
   preferences: { verifiedOnly: boolean; includeOnline: boolean };
   hiddenWords: string[];
+  /** Set by the server, never sent to it. */
+  verificationTier?: Creator['verificationTier'];
 };
