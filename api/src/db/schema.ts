@@ -92,7 +92,12 @@ export const sessions = pgTable(
 export type PromptAnswer = { promptId: string; answer: string };
 export type Credit = { title: string; detail: string };
 export type Platform = { kind: 'instagram' | 'youtube'; handle: string; followers: number };
-export type Preferences = { verifiedOnly: boolean; includeOnline: boolean };
+export type Preferences = {
+  verifiedOnly: boolean;
+  includeOnline: boolean;
+  /** Show people further away when too few are within your distance. Missing means on. */
+  expandWhenEmpty?: boolean;
+};
 
 export const profiles = pgTable(
   'profiles',

@@ -8,7 +8,9 @@ import { closeDb, resetDb, setup } from './helpers.ts';
 const profile = {
   name: 'Asha Patel', roles: ['dancer'], lookingFor: ['videographer'], townId: 'indore', radiusKm: 25, languages: ['hi'], terms: ['barter'],
   openToOnline: false, intention: 'series', availability: ['weekends'], skills: [], credits: [], prompts: [],
-  preferences: { verifiedOnly: false, includeOnline: true }, hiddenWords: ['secretword'], adultConfirmed: true,
+  // Most tests check the distance limit itself, so "show people further away" starts off here.
+  preferences: { verifiedOnly: false, includeOnline: true, expandWhenEmpty: false } as { verifiedOnly: boolean; includeOnline: boolean; expandWhenEmpty?: boolean },
+  hiddenWords: ['secretword'], adultConfirmed: true,
 };
 
 const t = setup();
@@ -51,8 +53,18 @@ describe('deck', () => {
     assert.deepEqual(await offline.deckIds(), []);
     const online = await person('9876500003', { openToOnline: true });
     assert.ok((await online.deckIds()).includes(far.id));
-    await online.call('PATCH', '/v1/me/profile', { preferences: { verifiedOnly: false, includeOnline: false } });
+    await online.call('PATCH', '/v1/me/profile', { preferences: { verifiedOnly: false, includeOnline: false, expandWhenEmpty: false } });
     assert.ok(!(await online.deckIds()).includes(far.id));
+  });
+
+  it('shows people further away when nobody is in reach, unless turned off', async () => {
+    const far = await person('9876500002', { townId: 'bhopal' });
+    // No setting saved (older profiles) means on.
+    const me = await person('9876500001', { preferences: { verifiedOnly: false, includeOnline: true } });
+    const { deck } = (await me.call('GET', '/v1/discover')).body;
+    assert.deepEqual(deck.map((m: any) => [m.creator.id, m.further]), [[far.id, true]]);
+    await me.call('PATCH', '/v1/me/profile', { preferences: { verifiedOnly: false, includeOnline: true, expandWhenEmpty: false } });
+    assert.deepEqual(await me.deckIds(), []);
   });
 
   it('verified only hides people below tier 2', async () => {

@@ -10,7 +10,8 @@ The Android + iOS app, built with **Expo (SDK 58) + React Native + TypeScript**.
 |---|---|---|
 | **Sign in** | Welcome screen, then Google or phone number and a 6-digit code | Bumble |
 | **Onboarding** | 7 steps, one question each: name and birthday (18+ only), what you make, who you want to work with, town, languages, how you work, one prompt. Skills, past work, voice prompt and selfie are on the Profile tab | Bumble BFF, Hinge |
-| **Discover** | Photo-first cards with a headline ribbon, ordered by the matching engine. Swipe or tap Connect / Skip (with Connect and Skip stamps), Undo the last skip. Scroll inside a card; heart any photo or prompt and add a note. Filter chips: all, nearby, or a role you want | Inthecircle, Vampr, Tinder, Bumble, Hinge |
+| **Town** | "Use my current location" picks your town from GPS (only the town is kept, never your exact spot), or search any of ~7,200 Indian towns, old names included (Gurgaon, Bangalore). Popular cities before you type. Smooth 2–200 km distance slider | Bumble, Hinge |
+| **Discover** | Photo-first cards with a headline ribbon, ordered by the matching engine. Swipe or tap Connect / Skip (with Connect and Skip stamps), Undo the last skip. Scroll inside a card; heart any photo or prompt and add a note. Filter chips: all, nearby, or a role you want. If fewer than 10 people are within your distance, people further away follow, nearest first (can be turned off in filters) | Inthecircle, Vampr, Tinder, Bumble, Hinge |
 | **Matches** | If they already liked you, a match screen opens the collab space. The bell shows people who want to work with you | Bumble, Vampr, Inthecircle |
 | **Rooms** | Matches list with "Your turn"; requests inbox; each chat is a collab space with a 3-step plan (say hi, agree on the idea, pick a public place) above like cards and meetup proposals | Inthecircle, Vampr, Hinge, Bumble |
 | **Board** | Suggested creators, then project asks, finished collabs and events at public hubs | Inthecircle, Instagram |
@@ -23,6 +24,9 @@ Look: copied from the real app screenshots you picked, mostly Inthecircle: black
 - **Selfie.** The photo is stored on the phone and marked "pending". There is no liveness or face check yet; that needs the backend and a vendor.
 - **Voice prompt.** Recorded and stored on the phone only.
 - **Chat messages** stay on your phone; the other person doesn't get them yet.
+- **Sample people live around Indore.** Pick a town there (or turn on online collabs) to see them in Discover.
+
+Town data © [GeoNames](https://www.geonames.org), CC BY 4.0.
 
 ## Run it on your phone with Expo Go (no Android Studio or Xcode needed)
 
@@ -120,6 +124,8 @@ src/
 | Change match / chat rules | `src/state/activity-logic.ts`, then add a test next to it |
 | Add or reorder an onboarding step | the `STEPS` list at the bottom of `OnboardingScreen.tsx` |
 | Add a role, skill, prompt or language | `src/domain/taxonomy.ts` |
+| Change the town list | rebuild `src/domain/places-data.ts` with `scripts/build-places.mjs` (steps at its top). Never rename an existing town id: profiles store it |
+| Add an old town name or a local-script name | `ALIASES` / `LOCAL_NAMES` in `src/domain/places.ts` |
 | Add a screen | a screen in `src/features/<area>/`, a one-line route in `src/app/` |
 
 ### Rules

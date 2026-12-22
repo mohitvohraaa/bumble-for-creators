@@ -4,6 +4,8 @@
  * 1. Postgres narrows everyone down to people you can see: active, in reach,
  *    allowed by your filters, not swiped yet.
  * 2. The matching engine (shared with the app) scores and orders them.
+ * 3. If too few people are in reach (and you haven't turned it off), people
+ *    further away follow, nearest first, so the deck never runs dry.
  *
  * Other people only ever leave this file through toCreator(), which lists the
  * public fields one by one: no phone, email, preferences, radius or hidden words.
@@ -12,7 +14,7 @@ import { and, eq, inArray, isNull, ne, or, gte, sql } from 'drizzle-orm';
 
 import type { Creator, IncomingLike, Seeker } from '../../../../mobile/src/domain/types.ts';
 import { distanceKm } from '../../../../mobile/src/matching/geo.ts';
-import { rankCandidates } from '../../../../mobile/src/matching/score.ts';
+import { MIN_IN_REACH, rankCandidates } from '../../../../mobile/src/matching/score.ts';
 import type { Db } from '../../db/client.ts';
 import { profiles, swipes, users } from '../../db/schema.ts';
 import { ApiError, notFound } from '../../http/errors.ts';
@@ -72,22 +74,30 @@ export async function getDiscover(db: Db, userId: string) {
 
   const townsInReach = PLACES.filter((p) => distanceKm(me.townId, p.id) <= me.radiusKm).map((p) => p.id);
   const includeRemote = me.preferences.includeOnline;
-
-  const [candidates, likedMe] = await Promise.all([
-    // shortcut: scores everyone in reach in memory, fine to a few thousand people per area; then cap and pre-rank in SQL.
+  // On unless turned off: older profiles don't have the setting yet.
+  const expandWhenEmpty = me.preferences.expandWhenEmpty !== false;
+  /** People you haven't swiped on, allowed by your filters; `anywhere` drops the distance limit. */
+  const unseen = (anywhere: boolean) =>
     people().where(
       and(
         ne(profiles.userId, userId),
         isNull(mine.action),
-        or(inArray(profiles.townId, townsInReach), includeRemote && me.openToOnline ? eq(profiles.openToOnline, true) : undefined),
+        anywhere ? undefined : or(inArray(profiles.townId, townsInReach), includeRemote && me.openToOnline ? eq(profiles.openToOnline, true) : undefined),
         me.preferences.verifiedOnly ? gte(profiles.verificationTier, 2) : undefined,
       ),
-    ),
+    );
+
+  const [nearby, likedMe] = await Promise.all([
+    // shortcut: scores everyone in reach in memory, fine to a few thousand people per area; then cap and pre-rank in SQL.
+    unseen(false),
     people().where(and(eq(theirs.action, 'like'), or(isNull(mine.action), eq(mine.action, 'like')))),
   ]);
+  // Too few people within your distance: look everywhere, and the engine puts the ones further away last.
+  // shortcut: loads everyone in the country; fine for the pilot, needs a distance-ordered SQL query at scale.
+  const candidates = expandWhenEmpty && nearby.length < MIN_IN_REACH ? await unseen(true) : nearby;
 
   const like = (r: (typeof candidates)[number]) => (r.theirLikeAt ? toLike(r) : undefined);
-  const deck = rankCandidates(me as unknown as Seeker, candidates.map((r) => toCreator(r.profile, like(r))), { includeRemote });
+  const deck = rankCandidates(me as unknown as Seeker, candidates.map((r) => toCreator(r.profile, like(r))), { includeRemote, expandWhenEmpty });
 
   const latestFirst = [...likedMe].sort((a, b) => b.theirLikeAt!.getTime() - a.theirLikeAt!.getTime());
   return {

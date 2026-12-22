@@ -48,7 +48,13 @@
         }
       ],
       "expo-video",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Velora uses your location once to suggest your town. Your exact spot is never saved or shared."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

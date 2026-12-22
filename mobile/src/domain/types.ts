@@ -87,7 +87,8 @@ export type MyProfile = Seeker & {
   voice?: { promptId: PromptId; uri: string; seconds: number };
   /** Only for checking it's you. Never shown to others. */
   selfie?: { uri: string; status: 'pending' };
-  preferences: { verifiedOnly: boolean; includeOnline: boolean };
+  /** expandWhenEmpty: show people further away when too few are within your distance. Missing means on. */
+  preferences: { verifiedOnly: boolean; includeOnline: boolean; expandWhenEmpty?: boolean };
   hiddenWords: string[];
   /** Set by the server, never sent to it. */
   verificationTier?: Creator['verificationTier'];

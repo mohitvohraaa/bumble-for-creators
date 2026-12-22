@@ -9,8 +9,8 @@ import { describe, it } from 'node:test';
 import { SAMPLE_CREATORS } from '../data/sample-creators';
 import type { Creator, Seeker } from '../domain/types';
 import { complementStrength, suggestPartnerRoles } from './complements';
-import { distanceBand, distanceKm } from './geo';
-import { NEWCOMER_FLOOR, rankCandidates, scoreCandidate } from './score';
+import { distanceBand, distanceKm, NEAREST_TOWN_MAX_KM, nearestTown } from './geo';
+import { MIN_IN_REACH, NEWCOMER_FLOOR, rankCandidates, scoreCandidate } from './score';
 
 const host: Seeker = {
   name: 'Test Host',
@@ -121,5 +121,70 @@ describe('fairness and explanations', () => {
     const a = rankCandidates(host, SAMPLE_CREATORS, { includeRemote: true }).map((m) => m.creator.id);
     const b = rankCandidates(host, [...SAMPLE_CREATORS].reverse(), { includeRemote: true }).map((m) => m.creator.id);
     assert.deepEqual(a, b);
+  });
+});
+
+describe('nearest town from a GPS reading', () => {
+  it('picks the town the reading is in', () => {
+    // Rajwada, central Indore.
+    assert.equal(nearestTown({ lat: 22.7186, lng: 75.8547 })?.townId, 'indore');
+  });
+
+  it('picks the closer of two nearby towns', () => {
+    // Just outside Mhow: Indore is about 25 km away, Mhow about 1 km.
+    assert.equal(nearestTown({ lat: 22.56, lng: 75.76 })?.townId, 'mhow');
+  });
+
+  it('works anywhere in India', () => {
+    // Cyber City, Gurugram: a small Delhi village is closer, but you're in Gurugram.
+    assert.equal(nearestTown({ lat: 28.495, lng: 77.089 })?.townId, 'gurugram');
+    // Sector 62, Noida: Delhi is bigger, but Noida is much closer.
+    assert.equal(nearestTown({ lat: 28.62, lng: 77.36 })?.townId, 'noida');
+    // Saket: an old urban village is closest, but you're in Delhi.
+    assert.equal(nearestTown({ lat: 28.5245, lng: 77.2066 })?.townId, 'delhi');
+    // Sector 18, Noida: inside Delhi's reach, but Noida is the town.
+    assert.equal(nearestTown({ lat: 28.5706, lng: 77.3218 })?.townId, 'noida');
+  });
+
+  it('returns nothing far from every town', () => {
+    // Out in the Arabian Sea.
+    assert.equal(nearestTown({ lat: 15, lng: 65 }), null);
+  });
+
+  it('never picks a town further than the limit', () => {
+    const near = nearestTown({ lat: 22.9, lng: 75.6 });
+    assert.ok(near === null || near.km <= NEAREST_TOWN_MAX_KM);
+  });
+});
+
+describe('showing people further away when nobody is near', () => {
+  // Someone in Gurugram: every sample creator is around Indore, ~600 km away.
+  const farAway: Seeker = { ...host, townId: 'gurugram', radiusKm: 25 };
+
+  it('keeps to your distance when you turn it off', () => {
+    assert.deepEqual(rankCandidates(farAway, SAMPLE_CREATORS, { includeRemote: false, expandWhenEmpty: false }), []);
+  });
+
+  it('shows people further away, marked as further', () => {
+    const deck = rankCandidates(farAway, SAMPLE_CREATORS, { includeRemote: false, expandWhenEmpty: true });
+    assert.ok(deck.length > 0);
+    assert.ok(deck.every((m) => m.further === true));
+  });
+
+  it('puts the nearest towns first', () => {
+    const inBhopal: Seeker = { ...host, townId: 'bhopal', radiusKm: 10 };
+    const deck = rankCandidates(inBhopal, SAMPLE_CREATORS, { includeRemote: false, expandWhenEmpty: true });
+    const firstFurther = deck.findIndex((m) => m.further);
+    // Bhopal's own creators are in reach; Indore-area ones (~170 km) come after, before nobody nearer.
+    assert.ok(deck.slice(0, firstFurther).every((m) => m.creator.townId === 'bhopal'));
+    assert.ok(firstFurther >= 0);
+  });
+
+  it('leaves the deck alone when enough people are in reach', () => {
+    const inIndore: Seeker = { ...host, radiusKm: 100 };
+    const near = rankCandidates(inIndore, SAMPLE_CREATORS, { includeRemote: false });
+    const deck = rankCandidates(inIndore, SAMPLE_CREATORS, { includeRemote: false, expandWhenEmpty: true });
+    if (near.length >= MIN_IN_REACH) assert.deepEqual(deck, near);
+    assert.ok(deck.slice(0, near.length).every((m) => !m.further));
   });
 });

@@ -48,8 +48,6 @@ export const TERMS = {
 export type TermId = keyof typeof TERMS;
 export const TERM_IDS = Object.keys(TERMS) as TermId[];
 
-export const RADIUS_OPTIONS_KM = [10, 25, 50, 100] as const;
-
 /** What someone is here for (Hinge-style "intentions"). */
 export const INTENTIONS = {
   oneOff: { label: 'One-off collab' },
